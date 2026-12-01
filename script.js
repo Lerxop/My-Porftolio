@@ -30,6 +30,13 @@
   'use strict';
 
   /* ---------- The crew ---------- */
+  // In the NieR and Steins;Gate modes the bots take character names from that
+  // game / show (same order: phones show the first three). Dark keeps the crew names.
+  const MODE_NAMES = {
+    nier: ['2B', '9S', 'A2', 'Pod 042', 'Pascal'],
+    steins: ['Okabe', 'Kurisu', 'Mayuri', 'Daru', 'Suzuha'],
+  };
+  const nameFor = i => (MODE_NAMES[document.documentElement.dataset.theme] || [])[i] || CREW[i].name;
   const CREW = [
     // Colours follow the portrait's magenta / cyan / violet palette
     { name: 'Kern-01',      color: '#ff3fb4', text: '#1a0211', lines: ['kerning: tight ✓', 'type is set', 'leading looks perfect'] },
@@ -218,6 +225,8 @@
   class Bot {
     constructor(cfg, i) {
       Object.assign(this, cfg);
+      this.id = cfg.name;      // stable crew id; `name` follows the mode
+      this.name = nameFor(i);
       this.x = -100;
       this.y = -100;
       this.moveId = 0;
@@ -239,7 +248,7 @@
             <path class="outline" d="M3 2.5 Q6 2.5 6 5 Q6 2.5 9 2.5 M6 5 V19 M3 21.5 Q6 21.5 6 19 Q6 21.5 9 21.5"/>
             <path class="stroke"  d="M3 2.5 Q6 2.5 6 5 Q6 2.5 9 2.5 M6 5 V19 M3 21.5 Q6 21.5 6 19 Q6 21.5 9 21.5"/>
           </svg>
-          <span class="tag"${cfg.text ? ` style="color:${cfg.text}"` : ''}>${cfg.name}</span>
+          <span class="tag"${cfg.text ? ` style="color:${cfg.text}"` : ''}>${esc(this.name)}</span>
           <span class="say"></span>
         </div>`;
       this.arrow = this.el.querySelector('.arrow');
@@ -574,6 +583,7 @@
     a.textContent = bot.name[0];
     if (bot.text) a.style.color = bot.text;
     avatarsEl.appendChild(a);
+    bot.avatar = a;
   }
 
   /* ---------- Bots split up the work ---------- */
@@ -660,7 +670,7 @@
     // Finishing touch
     const kernEl = todo.find(el => el.hasAttribute('data-kern'));
     if (kernEl && !skipped) {
-      const kern = bots.find(b => b.name.startsWith('Kern')) || bots[0];
+      const kern = bots.find(b => b.id === 'Kern-01') || bots[0];
       await kern.kern(kernEl);
     }
 
@@ -911,7 +921,7 @@
 
   /* ---------- Small API for the terminal (ui.js) ---------- */
   window.Crew = {
-    list: () => (bots.length ? bots : CREW).map(b => ({ name: b.name, color: b.color })),
+    list: () => (bots.length ? bots : CREW.map((c, i) => ({ ...c, name: nameFor(i) }))).map(b => ({ name: b.name, color: b.color })),
     get onScreen() { return spawned && bots.some(b => !b.el.hidden); },
     wave(text) {
       if (!spawned) return false;
@@ -943,6 +953,15 @@
   const crew = innerWidth < 640 ? CREW.slice(0, 3) : CREW;
   crew.forEach((cfg, i) => bots.push(new Bot(cfg, i)));
   setupMouse();
+
+  // switching mode renames the bots on the spot
+  document.addEventListener('theme-change', () => bots.forEach((b, i) => {
+    const name = nameFor(i);
+    if (name === b.name) return;
+    b.name = name;
+    b.el.querySelector('.tag').textContent = name;
+    if (b.avatar) { b.avatar.title = name; b.avatar.textContent = name[0]; }
+  }));
 
   // Build log: open by default on wide screens, remembers your choice
   if (logBtn && logPanel) {

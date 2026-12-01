@@ -324,43 +324,40 @@
     world.className = 'sg-world';
     world.setAttribute('aria-hidden', 'true');
     const anchor = cls => { const a = document.createElement('div'); a.className = 'sg-anchor ' + cls; world.appendChild(a); return a; };
-    const INK = 'rgba(22,21,30,.4)';
-    const GREY = 'rgba(52,50,70,.28)';
+    // three depths: near gears are darkest and sit on top, far ones are pale,
+    // which reads as some gears being closer to the screen than others
+    const DEPTH = { near: 'rgba(12,11,18,.66)', mid: 'rgba(22,21,30,.38)', far: 'rgba(56,54,74,.2)' };
+    const put = (parent, m) => g => parent.appendChild(svgGear(g, m, { fill: DEPTH[g.depth], cls: g.depth }));
 
     // top right: a big gear mostly off-screen driving two smaller ones
     const m1 = 25;
-    const tr = anchor('tr');
-    train(m1, { teeth: 36, x: -170, y: -110, a: 0, w: 0.028, spokes: 8 }, [
-      { teeth: 16, angle: 148, spokes: 5 },
-      { teeth: 22, angle: 92, spokes: 6, grey: true },
-    ]).forEach(g => tr.appendChild(svgGear(g, m1, { fill: g.grey ? GREY : INK })));
+    train(m1, { teeth: 36, x: -170, y: -110, a: 0, w: 0.028, spokes: 8, depth: 'mid' }, [
+      { teeth: 16, angle: 148, spokes: 5, depth: 'near' },
+      { teeth: 22, angle: 92, spokes: 6, depth: 'far' },
+    ]).forEach(put(anchor('tr'), m1));
 
     // bottom left
     const m2 = 22;
-    const bl = anchor('bl');
-    train(m2, { teeth: 30, x: 90, y: 110, a: 0.2, w: -0.034, spokes: 6 }, [
-      { teeth: 12, angle: -52, spokes: 4 },
-      { teeth: 18, angle: -10, spokes: 5, grey: true },
-    ]).forEach(g => bl.appendChild(svgGear(g, m2, { fill: g.grey ? GREY : INK })));
+    train(m2, { teeth: 30, x: 90, y: 110, a: 0.2, w: -0.034, spokes: 6, depth: 'near' }, [
+      { teeth: 12, angle: -52, spokes: 4, depth: 'mid' },
+      { teeth: 18, angle: -10, spokes: 5, depth: 'far' },
+    ]).forEach(put(anchor('bl'), m2));
 
     // bottom right: a big gear rising from the corner with two smaller ones
     const m3 = 23;
-    const br = anchor('br');
-    train(m3, { teeth: 32, x: -60, y: 40, a: 0.5, w: 0.03, spokes: 7, grey: true }, [
-      { teeth: 14, angle: -125, spokes: 5 },
-      { teeth: 20, angle: -60, spokes: 6, grey: true },
-    ]).forEach(g => br.appendChild(svgGear(g, m3, { fill: g.grey ? GREY : INK })));
+    train(m3, { teeth: 32, x: -60, y: 40, a: 0.5, w: 0.03, spokes: 7, depth: 'far' }, [
+      { teeth: 14, angle: -125, spokes: 5, depth: 'near' },
+      { teeth: 20, angle: -60, spokes: 6, depth: 'mid' },
+    ]).forEach(put(anchor('br'), m3));
 
     // middle: a pair half hidden behind the left edge and one drifting in the centre
     const m4 = 20;
-    const ml = anchor('ml');
-    train(m4, { teeth: 24, x: -70, y: 0, a: 0.1, w: -0.045, spokes: 6 }, [
-      { teeth: 16, angle: 20, spokes: 5, grey: true },
-    ]).forEach(g => ml.appendChild(svgGear(g, m4, { fill: g.grey ? GREY : INK })));
-    const mc = anchor('mc');
-    train(m4, { teeth: 28, x: 0, y: 0, a: 0.7, w: 0.022, spokes: 7, grey: true }, [
-      { teeth: 12, angle: 200, spokes: 4 },
-    ]).forEach(g => mc.appendChild(svgGear(g, m4, { fill: g.grey ? GREY : INK })));
+    train(m4, { teeth: 24, x: -70, y: 0, a: 0.1, w: -0.045, spokes: 6, depth: 'mid' }, [
+      { teeth: 16, angle: 20, spokes: 5, depth: 'far' },
+    ]).forEach(put(anchor('ml'), m4));
+    train(m4, { teeth: 28, x: 0, y: 0, a: 0.7, w: 0.022, spokes: 7, depth: 'far' }, [
+      { teeth: 12, angle: 200, spokes: 4, depth: 'near' },
+    ]).forEach(put(anchor('mc'), m4));
 
     // the grey ring gear with the clock
     const clock = clockGear(400);

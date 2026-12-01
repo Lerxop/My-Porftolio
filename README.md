@@ -20,9 +20,11 @@ The theme button opens a list of modes. Dark is the default, and the choice is r
 
 - **Dark** (default): deep navy with neon accents and the glitch portrait.
 - **NieR-style**: parchment colours, square panels, inverted menu highlights, sepia portrait.
-- **Steins;Gate-style**: washed-out watercolour paper with faded stains, heavy silhouette gears with square teeth that really mesh and are worn down with a photocopy-like texture (each pair turns in opposite directions at speeds set by their tooth counts), a grey ring gear with a ticking clock hand, debris drifting through empty space, a nixie-tube readout above the name and an illustrated watercolour portrait.
+- **Steins;Gate-style**: washed-out watercolour paper with faded stains, heavy silhouette gears with square teeth that really mesh, worn down with a photocopy-like texture and shaded in three depths (the darkest ones look closest to the screen) over shaded paper (each pair turns in opposite directions at speeds set by their tooth counts), a grey ring gear with a ticking clock hand, debris drifting through empty space, a nixie-tube readout above the name and an illustrated watercolour portrait.
 
   An opening plays when the page opens in this theme (once per visit) and whenever you switch to it. It is drawn on a canvas and timed like the anime-style opening it is modelled on: one second of black, a hard cut to white where your name stutters in as torn ink splatters, a clean hold, a second ink stutter, construction lines cutting through the name, a blueprint of circles, gears and hourglass marks flooding in, an ink stain, an ink burst with a zoom blur and an indigo tint, then black gears turning in front of a white light. It lasts about 11 seconds and the bots start building once it ends. Skip it with the Skip button, Esc or any key. `steins.js` builds the gears and the opening.
+
+In the NieR and Steins;Gate modes the bots take character names from that game or show (`MODE_NAMES` in `script.js`), and they switch as soon as you change mode. Dark keeps the original crew names.
 
 The terminal command `theme dark`, `theme nier` or `theme steins` switches directly. The light theme is still in the code but switched off. To bring it back, add it to `THEMES` in `ui.js` and update the mode line in the `<head>` script of both HTML files.
 

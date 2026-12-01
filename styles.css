@@ -1972,6 +1972,21 @@ button.nav-cta { border: 0; cursor: pointer; }
   pointer-events: none;
 }
 .sg-world svg { position: absolute; overflow: visible; }
+/* shading on the paper behind the gears: a vignette and uneven grey washes,
+   so the light gaps sit at a mid-tone instead of bright white */
+.sg-world::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 75% 70% at 50% 42%, transparent 30%, rgba(38, 36, 50, .34) 100%),
+    radial-gradient(circle at 12% 18%, rgba(46, 44, 60, .22), transparent 38%),
+    radial-gradient(circle at 88% 74%, rgba(46, 44, 60, .24), transparent 42%),
+    radial-gradient(ellipse 60% 40% at 55% 100%, rgba(40, 38, 54, .26), transparent 70%),
+    radial-gradient(circle at 36% 62%, rgba(56, 54, 70, .14), transparent 34%),
+    radial-gradient(circle at 70% 22%, rgba(56, 54, 70, .12), transparent 30%),
+    linear-gradient(180deg, rgba(40, 38, 52, .12), transparent 22%, transparent 78%, rgba(40, 38, 52, .16));
+}
 .sg-anchor { position: absolute; width: 0; height: 0; }
 /* a faint paper glow keeps text readable over the gears */
 :root[data-theme="steins"] .section :is(p, h1, h2, h3, li) {
@@ -1988,6 +2003,9 @@ button.nav-cta { border: 0; cursor: pointer; }
 .sg-gear { transform: rotate(var(--a0, 0deg)); animation: sg-turn var(--dur, 120s) linear infinite; }
 .sg-turn { transform-box: view-box; transform-origin: 50% 50%; animation: sg-turn var(--dur, 120s) linear infinite; }
 .sg-tick { animation-timing-function: steps(60); }
+.sg-gear.far { z-index: 0; }
+.sg-gear.mid { z-index: 1; }
+.sg-gear.near { z-index: 2; }
 @keyframes sg-turn {
   from { transform: rotate(var(--a0, 0deg)); }
   to { transform: rotate(calc(var(--a0, 0deg) + var(--turn, 360deg))); }
