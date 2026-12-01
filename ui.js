@@ -158,28 +158,86 @@ const GOATCOUNTER_CODE = '';
      Theme
      ======================================================= */
   const themeMeta = document.querySelector('meta[name="theme-color"]');
-  // Active themes. Only NieR for now; to bring dark/light back use ['dark', 'light', 'nier'],
-  // remove `hidden` from the theme button and restore the theme line in the <head> script.
-  const THEMES = ['nier'];
+  // Active themes, in the order the theme button cycles through them.
+  // Dark/light are hidden for now; to bring them back add them here and update the
+  // theme line in the <head> script of index.html and project.html.
+  const THEMES = ['nier', 'steins'];
   const HIDDEN_THEMES = ['dark', 'light'];
-  const THEME_COLOR = { dark: '#02050e', light: '#f7f8fc', nier: '#d1ccb4' };
+  const THEME_NAMES = { dark: 'Dark', light: 'Light', nier: 'NieR', steins: 'Steins;Gate' };
+  const THEME_COLOR = { dark: '#02050e', light: '#f7f8fc', nier: '#d1ccb4', steins: '#0b0907' };
+  const themeBtns = [...document.querySelectorAll('[data-action="theme"]')];
   const portraitImg = document.querySelector('.hero-media img[data-src-nier]');
+  const nextTheme = () => THEMES[(THEMES.indexOf(root.dataset.theme) + 1) % THEMES.length];
   function setTheme(theme) {
     const t = THEMES.includes(theme) ? theme : THEMES[0];
     const changed = root.dataset.theme !== t;
     root.dataset.theme = t;
     try { localStorage.setItem('theme', t); } catch (e) { /* ignore */ }
     if (themeMeta) themeMeta.content = THEME_COLOR[t];
-    // NieR theme uses its own portrait
+    // each theme has its own version of the portrait
     if (portraitImg) {
-      const src = t === 'nier' ? portraitImg.dataset.srcNier : portraitImg.dataset.srcDefault;
+      const src = { nier: portraitImg.dataset.srcNier, steins: portraitImg.dataset.srcSteins }[t] || portraitImg.dataset.srcDefault;
       if (src && portraitImg.getAttribute('src') !== src) portraitImg.setAttribute('src', src);
     }
+    // the button shows the icon of the theme it switches to
+    const next = nextTheme();
+    themeBtns.forEach(b => {
+      b.dataset.next = next;
+      b.title = `Switch to the ${THEME_NAMES[next]} theme`;
+      b.setAttribute('aria-label', b.title);
+      b.hidden = THEMES.length < 2;
+    });
     document.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: t, changed } }));
     return t;
   }
-  const nextTheme = () => THEMES[(THEMES.indexOf(root.dataset.theme) + 1) % THEMES.length];
   setTheme(root.dataset.theme);
+
+  /* =======================================================
+     Nixie-tube readout (Steins;Gate theme)
+     ======================================================= */
+  const meter = document.querySelector('.divergence');
+  if (meter) {
+    const READINGS = ['1.048596', '0.571024', '1.130205', '0.337187', '1.048596'];
+    const tubes = [...meter.querySelectorAll('.nixie')];
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let reading = 0;
+    let rolling = 0;
+    let timer = 0;
+    const visible = () => root.dataset.theme === 'steins' && meter.offsetParent !== null && meter.classList.contains('built');
+
+    function show(value) { tubes.forEach((t, i) => { t.textContent = value[i]; }); }
+    function roll(value) {
+      if (reduced) { show(value); return; }
+      clearInterval(rolling);
+      const start = performance.now();
+      meter.classList.add('is-rolling');
+      rolling = setInterval(() => {
+        const t = performance.now() - start;
+        let done = true;
+        tubes.forEach((tube, i) => {
+          if (value[i] === '.') return;
+          if (t < 380 + i * 140) { tube.textContent = String(Math.floor(Math.random() * 10)); done = false; }
+          else tube.textContent = value[i];
+        });
+        sfx('key');
+        if (done) { clearInterval(rolling); meter.classList.remove('is-rolling'); }
+      }, 55);
+    }
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (visible() && !document.hidden) {
+          reading = (reading + 1) % READINGS.length;
+          roll(READINGS[reading]);
+        }
+        schedule();
+      }, 14000 + Math.random() * 9000);
+    }
+    const start = () => { if (visible()) { roll(READINGS[reading]); schedule(); } };
+    document.addEventListener('theme-change', e => { if (e.detail.theme === 'steins') setTimeout(start, 120); });
+    document.addEventListener('section-built', e => { if (e.detail && e.detail.contains && e.detail.contains(meter)) setTimeout(start, 200); });
+    if (visible()) start();
+  }
 
   /* =======================================================
      Sound button
@@ -346,7 +404,7 @@ const GOATCOUNTER_CODE = '';
         run(arg) {
           if (HIDDEN_THEMES.includes(arg)) return text(`the ${arg} theme is switched off for now`, 'err');
           const t = setTheme(THEMES.includes(arg) ? arg : nextTheme());
-          text(`theme: ${t}${t === 'nier' ? ' · music plays while sound is on' : ''}`, 'ok');
+          text(`theme: ${THEME_NAMES[t]} · its music plays while sound is on`, 'ok');
         },
       },
       sound: {

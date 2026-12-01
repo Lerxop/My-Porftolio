@@ -9,11 +9,18 @@ For hosted use, run one instance of `server.cjs` with `HOST` and `PORT` configur
 - `index.html` contains the introduction, education, bio, skills, credentials, and contact links.
 - `projects.js` contains case studies for Nobi, Tamweeh, Space Echoes, and PICK Preview.
 - `project.html` displays the selected project. Its address uses a project ID, such as `project.html?p=nobi`.
-- `assets/portrait/` contains the homepage portraits: the glitch portrait for the dark and light themes, and the sepia portrait used by the NieR-style theme. Their animated glitches respect the system’s reduced-motion preference.
+- `assets/portrait/` contains the homepage portraits: the glitch portrait for the dark and light themes, the sepia portrait for the NieR-style theme, and the amber portrait for the Steins;Gate-style theme. Their animated glitches respect the system’s reduced-motion preference.
 - `assets/projects/` contains the project screenshots and the credited NASA archival photograph for Space Echoes.
 - `assets/certificates/` contains the two digitally enhanced certificate images, plus the original IEEE Volunteering Certificate PDF and its preview.
 - `styles.css` controls the layout and appearance.
 
 The navigation includes a theme switch, an optional sound toggle, and an interactive terminal. Press `~` to open the terminal and type `help` to see its commands. The build animation offers a Skip button and follows the system’s reduced-motion preference.
 
-The site currently uses only the NieR-style theme (parchment colours, square panels, inverted menu highlights, sepia portrait). The dark and light themes are still in the code but switched off, and the theme button is hidden. To bring them back, set `THEMES` in `ui.js` to `['dark', 'light', 'nier']`, remove `hidden` from the theme button in both HTML files, and restore the theme line in the `<head>` script. While sound is on, the NieR-style theme plays an original ambient background piece that `sound.js` synthesises in the browser. It is not the game’s soundtrack, which is copyrighted. To play your own track instead, set `MUSIC_FILE` in `sound.js` to an audio file you have the rights to publish.
+The theme button switches between two themes:
+
+- **NieR-style** (default): parchment colours, square panels, inverted menu highlights, sepia portrait.
+- **Steins;Gate-style**: near-black and amber, a nixie-tube readout above the name, panels with amber corner brackets, an amber portrait and an amber CRT terminal.
+
+The terminal command `theme nier` or `theme steins` switches directly. The dark and light themes are still in the code but switched off. To bring them back, add them to `THEMES` in `ui.js` and update the theme line in the `<head>` script of both HTML files.
+
+While sound is on, each theme plays its own original background piece that `sound.js` synthesises in the browser. Neither is the game’s or show’s soundtrack, which are copyrighted. To play your own track for a theme instead, add it to `MUSIC_FILES` in `sound.js`, and only use audio you have the rights to publish.

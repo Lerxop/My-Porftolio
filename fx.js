@@ -219,8 +219,10 @@
     }
 
     // NieR theme: monochrome tears on the sepia portrait (no colour split)
-    const mono = () => document.documentElement.dataset.theme === 'nier';
-    const baseColor = () => (mono() ? '#d1ccb4' : BG);
+    // NieR and Steins;Gate: tears in the portrait's own tones, no magenta/cyan split
+    const MONO_BG = { nier: '#d1ccb4', steins: '#0b0907' };
+    const mono = () => document.documentElement.dataset.theme in MONO_BG;
+    const baseColor = () => MONO_BG[document.documentElement.dataset.theme] || BG;
     // draw part of the photo (canvas coordinates) at a sideways offset
     function shifted(top, bandHeight, dx) {
       const sy = (top / height) * image.naturalHeight;
