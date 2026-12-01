@@ -13,8 +13,14 @@
   <!-- Hides the layout until the bots build it. Remove this line to show the page without the build animation. -->
   <script>document.documentElement.classList.add('js-build');</script>
   <script src="script.js" defer></script>
+  <script src="fx.js" defer></script>
 </head>
 <body>
+
+  <!-- Background texture, drifting code lines and glitch bursts (see fx.js) -->
+  <div class="bg-fx" aria-hidden="true"><i class="beam"></i></div>
+  <div class="code-fx" aria-hidden="true"></div>
+  <div class="glitch-fx" aria-hidden="true"></div>
 
   <!-- ============================ HERO ============================ -->
   <header class="section hero-section" id="top" data-section="Hero">

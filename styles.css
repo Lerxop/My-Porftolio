@@ -332,6 +332,169 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
 }
 
 /* =========================================================
+   Background texture + glitch effects (driven by fx.js)
+   ========================================================= */
+
+:root {
+  --grid: rgba(255, 255, 255, .035);
+  --glitch-red: #ff2e63;
+  --glitch-cyan: #08f7fe;
+  --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Fixed backdrop: coloured glows, a large line grid, film grain, scanlines, vignette */
+.bg-fx {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(55vw 45vh at 8% 4%, rgba(47, 107, 255, .13), transparent 70%),
+    radial-gradient(50vw 50vh at 96% 92%, rgba(139, 92, 246, .11), transparent 70%),
+    radial-gradient(35vw 35vh at 88% 12%, rgba(34, 196, 122, .06), transparent 70%),
+    radial-gradient(30vw 30vh at 20% 85%, rgba(255, 79, 46, .05), transparent 70%),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 120px 120px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 120px 120px;
+}
+.bg-fx::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  background-image: var(--noise);
+  background-size: 220px 220px;
+  opacity: .07;
+  animation: grain 1s steps(6) infinite;
+}
+.bg-fx::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, .022) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, .6) 100%);
+}
+/* Soft scan beam sweeping down the screen */
+.bg-fx .beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30vh;
+  height: 30vh;
+  background: linear-gradient(to bottom, transparent, rgba(8, 247, 254, .025) 60%, rgba(8, 247, 254, .055) 88%, transparent);
+  animation: beam 9s linear infinite;
+}
+
+/* Drifting lines of code behind the content */
+.code-fx {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.code-line {
+  position: absolute;
+  color: var(--muted);
+  font: 400 12.5px/1.4 var(--font-mono);
+  white-space: pre;
+  opacity: 0;
+  transition: opacity .7s ease;
+}
+.code-line.on { opacity: .2; }
+.code-line.tint { color: var(--c); }
+.code-line.tint.on { opacity: .28; }
+.code-line .caret {
+  display: inline-block;
+  width: .55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -.15em;
+  background: currentColor;
+  animation: blink 1s steps(1) infinite;
+}
+.code-line.glitch {
+  opacity: .55;
+  text-shadow: -2px 0 var(--glitch-red), 2px 0 var(--glitch-cyan);
+  animation: jitter .26s steps(3) 1;
+}
+
+/* Glitch bursts that flash over the whole page */
+.glitch-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+}
+.gbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  mix-blend-mode: screen;
+  animation: gbar .24s steps(3) forwards;
+}
+.gbar.rgb {
+  background: linear-gradient(90deg, transparent 0 8%, rgba(8, 247, 254, .28) 22%, transparent 40%, rgba(255, 46, 99, .3) 62%, transparent 80%);
+}
+.gbar.noise {
+  background-image: var(--noise);
+  background-size: 160px 160px;
+  opacity: .35;
+}
+.gbar.line {
+  background: rgba(255, 255, 255, .12);
+  box-shadow: 0 0 12px rgba(8, 247, 254, .4);
+}
+.gtext {
+  position: absolute;
+  color: var(--glitch-cyan);
+  font: 500 11px/1 var(--font-mono);
+  letter-spacing: .08em;
+  text-shadow: 2px 0 var(--glitch-red);
+  white-space: nowrap;
+  opacity: .7;
+  animation: gbar .32s steps(3) forwards;
+}
+
+/* RGB-split flicker on big headings */
+.glitching { animation: text-glitch .36s steps(1) 1; }
+
+@keyframes grain {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(-8%, 4%); }
+  40%  { transform: translate(6%, -6%); }
+  60%  { transform: translate(-4%, 9%); }
+  80%  { transform: translate(9%, 2%); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes beam {
+  to { transform: translateY(160vh); }
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+@keyframes jitter {
+  0%   { transform: translate(0, 0); }
+  33%  { transform: translate(-6px, 1px) skewX(-8deg); }
+  66%  { transform: translate(5px, -1px); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes gbar {
+  0%   { transform: translateX(0); opacity: 1; }
+  33%  { transform: translateX(-18px); }
+  66%  { transform: translateX(12px); opacity: .7; }
+  100% { transform: translateX(0); opacity: 0; }
+}
+@keyframes text-glitch {
+  0%  { text-shadow: -3px 0 var(--glitch-red), 3px 0 var(--glitch-cyan); transform: translate(2px, 0) skewX(-3deg); }
+  25% { text-shadow: 3px 0 var(--glitch-red), -3px 0 var(--glitch-cyan); transform: translate(-3px, 0); clip-path: inset(10% 0 45% 0); }
+  50% { text-shadow: -2px 0 var(--glitch-red), 2px 0 var(--glitch-cyan); transform: translate(3px, 0); clip-path: inset(55% 0 5% 0); }
+  75% { text-shadow: 1px 0 var(--glitch-red), -1px 0 var(--glitch-cyan); transform: translate(-1px, 0); clip-path: none; }
+  100% { text-shadow: none; transform: none; }
+}
+
+/* =========================================================
    Build animation
    ========================================================= */
 

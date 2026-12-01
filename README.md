@@ -24,6 +24,7 @@ python3 -m http.server 8000
 | `index.html` | The layout and all the placeholder text. This is where your info goes. |
 | `styles.css` | Layout, dark colour theme, and the bot/selection-box styles. |
 | `script.js`  | The bots: who they are, how they draw/type, and the scroll-to-continue logic. |
+| `fx.js`      | Background effects: glitchy code lines, glitch bursts and heading flickers. Edit `SNIPPETS` to change the code text. |
 
 ## Adding your info
 
