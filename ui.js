@@ -280,15 +280,6 @@ const GOATCOUNTER_CODE = '';
           setTimeout(() => scrollTo(target), 220);
         },
       },
-      deploy: {
-        about: 'ship it (again)',
-        async run() {
-          if (!window.Crew) return text('no crew available', 'err');
-          close();
-          const ok = await window.Crew.deploy();
-          if (!ok) { open(); text('the crew is busy or off duty — try again after the build', 'err'); }
-        },
-      },
       home: { about: 'go to the home page', run() { go('index.html'); } },
       clear: { about: 'clear the screen', run() { out.innerHTML = ''; } },
       exit: { about: 'close the terminal', run() { close(); } },

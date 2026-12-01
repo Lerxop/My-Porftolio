@@ -18,13 +18,11 @@
    When a section is done they strike a pose and wait for you
    to keep scrolling, riding along with whatever they sit on.
    While posing they react to your mouse: rush at one and it
-   dodges, click one and it talks back. After the last section
-   they gather round a Deploy button and ship the site.
+   dodges, click one and it talks back.
 
    Page options (on <html>):
      data-build-speed="1.6"  run the whole build faster
      data-intro="quick"      bots appear at once (no slow join)
-     data-finale="off"       no Deploy finale at the end
 
    Add ?skip to the URL to show the finished layout instantly.
    ========================================================= */
@@ -51,7 +49,6 @@
   const DODGE_LINES = ['whoa!', 'too fast!', 'personal space pls', 'nope', 'missed me'];
   const SPAM_LINE = 'ok ok, I get it 😅';
   const ACKS = ['on it 👍', 'copy that', 'race you', 'say less', '👌', 'roger that', 'ez'];
-  const CHEERS = ['🎉', 'shipped!', 'gg', 'ship it 🚢', 'we did it', '✓ live', 'nice'];
   const GLYPHS = '!<>-_\\/[]{}=+*^?#$%&01';
   const DECODE_SEL = 'h1, h2, .contact-title, .next-link';
   const EASES = ['power2.inOut', 'power3.inOut', 'expo.inOut', 'sine.inOut', 'power4.inOut'];
@@ -73,9 +70,20 @@
 
   const params = new URLSearchParams(location.search);
   const instant = params.has('skip') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const SPEED = parseFloat(root.dataset.buildSpeed) || 1;
+  // How fast the bots build. The page's data-build-speed is multiplied by BUILD_BOOST for
+  // everything in a section's build (chat, drawing, typing, counting, kerning). The bots
+  // joining and posing keep their normal pace. Raise BUILD_BOOST to build
+  // faster, lower it to slow down (1 = the original speed).
+  const BUILD_BOOST = 4;
+  const BASE_SPEED = parseFloat(root.dataset.buildSpeed) || 1;
+  let SPEED = BASE_SPEED * BUILD_BOOST;
+  // Run a stretch of the show at a different pace (multiple of the page's base speed)
+  async function atPace(mult, fn) {
+    const prev = SPEED;
+    SPEED = BASE_SPEED * mult;
+    try { return await fn(); } finally { SPEED = prev; }
+  }
   const quickIntro = root.dataset.intro === 'quick';
-  const finaleOn = root.dataset.finale !== 'off';
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   /* ---------- State ---------- */
@@ -549,7 +557,7 @@
       if (Math.random() < 0.4) this.say(pick(DODGE_LINES), 1200);
       const anchorEl = this.anchor && this.anchor.el;
       this.anchor = null;
-      await this.moveTo(tx, ty, 2.2);
+      await this.moveTo(tx, ty, 2.2 / BUILD_BOOST);
       if (this.free) { this.idle(true); this.anchorTo(anchorEl); }
       this.dodging = false;
     }
@@ -714,7 +722,7 @@
       const [x, y, el] = spot(i);
       await wait(i * 90);
       bot.cursor('arrow');
-      await bot.moveTo(x, y, 0.85);
+      await bot.moveTo(x, y, 0.85 / BUILD_BOOST);
       bot.idle(true);
       bot.setFree(true);
       bot.anchorTo(el);
@@ -730,95 +738,6 @@
       const x = r.x + b.anchor.dx, y = r.y + b.anchor.dy;
       if (Math.abs(x - b.x) > 0.5 || Math.abs(y - b.y) > 0.5) b.setPos(x, y);
     }
-  }
-
-  /* ---------- Finale: deploy ---------- */
-  function toast(html) {
-    const t = document.createElement('div');
-    t.className = 'toast';
-    t.innerHTML = html;
-    document.body.appendChild(t);
-    requestAnimationFrame(() => t.classList.add('show'));
-    setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 500); }, 3800);
-  }
-
-  function confetti(x, y) {
-    if (!hasGsap()) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'confetti';
-    document.body.appendChild(wrap);
-    const colors = bots.map(b => b.color);
-    for (let i = 0; i < 110; i++) {
-      const c = document.createElement('i');
-      c.style.background = pick(colors);
-      c.style.left = `${x}px`;
-      c.style.top = `${y}px`;
-      if (Math.random() < 0.3) c.style.borderRadius = '50%';
-      wrap.appendChild(c);
-      const up = rand(140, 420);
-      gsap.timeline()
-        .to(c, { x: rand(-460, 460), y: -up, rotation: rand(-360, 360), duration: rand(0.45, 0.75), ease: 'power2.out' })
-        .to(c, { y: `+=${up + rand(360, 700)}`, x: `+=${rand(-80, 80)}`, rotation: `+=${rand(-540, 540)}`, opacity: 0, duration: rand(1.2, 1.9), ease: 'power1.in' });
-    }
-    setTimeout(() => wrap.remove(), 3000);
-  }
-
-  async function finale() {
-    const vp = viewport();
-    status(`<span class="live"></span><span>Deploying…</span>`);
-    log(null, '🚀 deploy requested', 'sec');
-    bots.forEach(b => { b.hush(); b.idle(false); b.setFree(false); });
-
-    const btn = document.createElement('div');
-    btn.className = 'deploy-btn';
-    btn.dataset.name = 'deploy';
-    btn.innerHTML = '<span aria-hidden="true">▲</span> Deploy';
-    layer.appendChild(btn);
-    const bw = btn.offsetWidth, bh = btn.offsetHeight;
-    const cx = vp.x + vp.w / 2, cy = vp.y + vp.h * 0.52;
-    btn.style.left = `${cx - bw / 2}px`;
-    btn.style.top = `${cy - bh / 2}px`;
-
-    const lead = bots[bots.length - 1];
-    await lead.draw(btn);
-    lead.say('one button to rule them all', 1400);
-
-    // gather in a ring
-    const n = bots.length;
-    const angle = i => -Math.PI / 2 + (i * 2 * Math.PI) / n;
-    await Promise.all(bots.map((b, i) => b.moveTo(cx + Math.cos(angle(i)) * (bw / 2 + 80), cy + Math.sin(angle(i)) * (bh / 2 + 60), 1.1)));
-    bots.forEach(b => b.idle(true));
-    await wait(250);
-
-    for (const [i, t] of ['3…', '2…', '1…'].entries()) {
-      const b = bots[i % n];
-      b.say(t, 650);
-      sfx('click');
-      await wait(650);
-    }
-
-    // everyone presses at once
-    bots.forEach(b => b.idle(false));
-    await Promise.all(bots.map((b, i) => b.moveTo(cx + Math.cos(angle(i)) * (bw / 2 - 16), cy + Math.sin(angle(i)) * (bh / 2 - 10), 2.4)));
-    bots.forEach(b => b.press());
-    btn.classList.add('pressed');
-    sfx('done');
-    if (window.FX) window.FX.burst();
-    confetti(cx - vp.x, cy - vp.y);
-    await wait(180);
-    bots.forEach(b => b.release());
-    btn.classList.remove('pressed');
-    btn.classList.add('live');
-    btn.innerHTML = '✓ Live';
-
-    const host = location.host || 'your-site.com';
-    toast(`<span class="toast-dot"></span>Deployed · <b>${esc(host)}</b>`);
-    log(null, `✓ deployed to <code>${esc(host)}</code>`, 'done');
-    status(`<span class="live"></span><span>Live ✓</span>`);
-    bots.forEach((b, i) => setTimeout(() => b.say(pick(CHEERS), 1800), i * 110));
-    await wait(2300);
-    btn.classList.add('fade');
-    setTimeout(() => btn.remove(), 600);
   }
 
   /* ---------- Section flow ---------- */
@@ -867,7 +786,7 @@
     const lock = sec.dataset.lock === 'true' && window.lenis;
     if (lock) {
       window.lenis.stop();
-      await wait(650); // let the sideways track finish easing before measuring
+      await new Promise(r => setTimeout(r, 650)); // let the sideways track finish easing before measuring
     }
     await buildSection(sec);
     if (lock) window.lenis.start();
@@ -879,11 +798,7 @@
     status(remaining
       ? `<span class="idle-dot"></span><span><b>${esc(sec.dataset.section)}</b> done · scroll for more</span>`
       : `<span class="live"></span>Layout complete`);
-    if (!remaining) {
-      skipBtn.hidden = true;
-      if (finaleOn) await finale();
-      if (skipped) return;
-    }
+    if (!remaining) skipBtn.hidden = true;
     await pose(sec, !remaining);
     busy = false;
     if (skipped || !remaining) return;
@@ -946,7 +861,7 @@
     skipped = true;
     if (window.lenis) window.lenis.start();
     finishInstantly();
-    layer.querySelectorAll('.sel, .click-ring, .deploy-btn').forEach(n => n.remove());
+    layer.querySelectorAll('.sel, .click-ring').forEach(n => n.remove());
     showHint(false);
     skipBtn.hidden = true;
     status(`<span class="live"></span>Layout complete`);
@@ -1004,14 +919,6 @@
       }, i * 120));
       return true;
     },
-    async deploy() {
-      if (!spawned || skipped || busy || !started) return false;
-      busy = true;
-      await finale();
-      await pose(document.body, true, 'redeployed 🚀');
-      busy = false;
-      return true;
-    },
     finish: () => finishAll(),
   };
 
@@ -1056,7 +963,7 @@
 
   const fontsReady = document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
   fontsReady.then(async () => {
-    await intro();
+    await atPace(1, intro);
     if (skipped) return;
     started = true;
     run(nextSection() || sections[0]);

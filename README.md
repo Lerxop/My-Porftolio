@@ -25,14 +25,13 @@ python3 -m http.server 8000
 | **Decoding headings** | Big headings decode out of random glyphs while a bot types them; Kern-01 then tightens the letter spacing on the hero name. |
 | **Counters** | Stats count up when a bot clicks them (placeholder zeros spin like a slot machine). |
 | **Build log + progress** | The `Log` button in the bottom-left widget shows a live log of who built what; a thin bar across the top shows overall progress. |
-| **Deploy finale** | After the last section the bots draw a Deploy button, count down, press it together: glitch, confetti, "Deployed" toast. Type `deploy` in the terminal to see it again. |
 | **Smooth scrolling** | Lenis smooth scrolling for the whole page and in-page links. |
 | **Hero break-apart** | Scroll away from the hero and the name's letters drift apart and blur; scroll back and they reassemble. |
 | **Sideways work** | On desktop the Selected work section pins and scrolls sideways. Each project card is built as it slides in, and posed bots ride along. Sections you scroll straight past are filled in instantly so nothing is left empty. |
 | **Skills band** | A tilted band of your skills (taken from the Skills & tools tags) that speeds up the faster you scroll. |
 | **Letter-glitch background** | A canvas of flickering letters behind the hero, drawn in by a bot. |
 | **Bot mouse games** | While posing, rush your mouse at a bot and it dodges. Approach slowly and click it and it talks back. Your own cursor gets a "You" tag. |
-| **Hidden terminal** | Press `~` (or the `>_` button in the nav). Try `help`, `whoami`, `projects`, `open 1`, `skills`, `contact`, `resume`, `theme light`, `sound on`, `bots`, `ping`, `glitch`, `deploy`, `ls`, `cd work`. It reads your info from the page, so it updates when you edit your content. |
+| **Hidden terminal** | Press `~` (or the `>_` button in the nav). Try `help`, `whoami`, `projects`, `open 1`, `skills`, `contact`, `resume`, `theme light`, `sound on`, `bots`, `ping`, `glitch`, `ls`, `cd work`. It reads your info from the page, so it updates when you edit your content. |
 | **Case studies** | Each project card opens `project.html?p=<id>`, a full case study built from `projects.js`. Bots build these pages too, but faster. |
 | **Résumé download** | The Résumé button downloads `assets/resume.pdf`. |
 | **Sound** | Speaker button in the nav. Off by default; clicks, typing ticks and glitch buzzes are generated in the browser (no audio files). Remembered per visitor. |
@@ -86,6 +85,6 @@ python3 -m http.server 8000
 
 Elements inside a `draw` element wait until their parent has been drawn. Keep `type` on elements that only hold text (no nested `data-build` elements inside them).
 
-On `<html>`, `data-build-speed="1.7"` speeds the whole build up, `data-intro="quick"` makes the bots appear at once and `data-finale="off"` skips the Deploy finale (all used on `project.html`).
+On `<html>`, `data-build-speed="1.7"` speeds the whole build up, `data-intro="quick"` makes the bots appear at once (both used on `project.html`). To change how fast the bots build everywhere, edit `BUILD_BOOST` at the top of `script.js` (currently 4 = four times the original speed).
 
 Every motion effect is switched off for visitors with "reduce motion" turned on.

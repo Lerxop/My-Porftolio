@@ -945,59 +945,6 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
   transition: width .35s ease;
 }
 
-/* Deploy finale */
-.deploy-btn {
-  position: absolute;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 17px 32px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--bg);
-  font: 600 19px/1 var(--font-display);
-  white-space: nowrap;
-  box-shadow: 0 0 0 7px color-mix(in srgb, var(--ink) 12%, transparent), 0 24px 60px -18px rgba(8, 247, 254, .55);
-  opacity: 0;
-  transition: opacity .35s ease, transform .35s cubic-bezier(.3, 1.6, .5, 1), background-color .3s ease, color .3s ease;
-}
-.deploy-btn.built { opacity: 1; }
-.deploy-btn.pressed { transform: scale(.92); }
-.deploy-btn.live { background: var(--live); color: #04160d; }
-.deploy-btn.fade { opacity: 0; transform: translateY(-12px) scale(.92); }
-
-.toast {
-  position: fixed;
-  top: 22px;
-  left: 50%;
-  z-index: 95;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 18px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--ink);
-  font: 500 14px/1 var(--font-body);
-  white-space: nowrap;
-  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, .55);
-  opacity: 0;
-  transform: translate(-50%, -16px);
-  transition: opacity .35s ease, transform .35s cubic-bezier(.3, 1.4, .5, 1);
-}
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
-.toast-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--live);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--live) 25%, transparent);
-}
-.confetti { position: fixed; inset: 0; z-index: 66; overflow: hidden; pointer-events: none; }
-.confetti i { position: absolute; width: 8px; height: 13px; margin: -6px 0 0 -4px; }
-
 /* =========================================================
    Motion pieces (motion.js)
    ========================================================= */
