@@ -49,7 +49,6 @@
         <li class="nav-hide-sm"><a href="#about" data-build="type">About</a></li>
         <li><a href="#work" data-build="type">Work</a></li>
         <li><a href="#certificates" data-build="type">Certificates</a></li>
-        <li class="nav-only-sm"><a href="#contact" data-build="type">Contact</a></li>
       </ul>
       <div class="nav-end">
         <div class="nav-tools">
@@ -63,7 +62,35 @@
             <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
           </button>
         </div>
-        <a href="#contact" class="nav-cta" data-build="draw type" data-name="nav/cta">Let’s talk <span aria-hidden="true">→</span></a>
+        <!-- Contact menu: opens in the header with email (plus copy), LinkedIn and GitHub -->
+        <div class="nav-contact">
+          <button type="button" class="nav-cta" aria-haspopup="true" aria-expanded="false" aria-controls="contact-menu" aria-label="Contact options" data-build="draw type" data-name="nav/contact">
+            <svg class="i-mail" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="m4.5 7 7.5 5.5L19.5 7"/></svg>
+            <span class="nav-cta-label">Let’s talk</span>
+            <svg class="i-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+          </button>
+          <div class="contact-menu" id="contact-menu" role="menu" aria-label="Contact options" hidden>
+            <p class="contact-menu-title">Get in touch</p>
+            <div class="contact-row">
+              <a class="contact-item" role="menuitem" href="mailto:malik.draggon@gmail.com" data-track="nav/email">
+                <span class="ci-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/><path d="m4.5 7 7.5 5.5L19.5 7"/></svg></span>
+                <span class="ci-text"><b>Email</b><small>malik.draggon@gmail.com</small></span>
+              </a>
+              <button type="button" class="contact-copy" role="menuitem" data-copy="malik.draggon@gmail.com" data-track="nav/copy-email">Copy</button>
+            </div>
+            <a class="contact-item" role="menuitem" href="https://www.linkedin.com/in/malik-opatta-0916a8310/" target="_blank" rel="noopener" data-track="nav/linkedin">
+              <span class="ci-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 10.5V16M8 7.8v.2M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.4-2.6 1.4 0 2.1.9 2.1 2.6V16"/></svg></span>
+              <span class="ci-text"><b>LinkedIn</b><small>Connect professionally</small></span>
+              <span class="ci-out" aria-hidden="true">↗</span>
+            </a>
+            <a class="contact-item" role="menuitem" href="https://github.com/Lerxop" target="_blank" rel="noopener" data-track="nav/github">
+              <span class="ci-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 8-4 4 4 4M15.5 8l4 4-4 4M13.5 5.5l-3 13"/></svg></span>
+              <span class="ci-text"><b>GitHub</b><small>@Lerxop · see the code</small></span>
+              <span class="ci-out" aria-hidden="true">↗</span>
+            </a>
+            <a class="contact-more" role="menuitem" href="#contact">Open contact section <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
       </div>
     </nav>
 

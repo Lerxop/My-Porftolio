@@ -58,6 +58,83 @@ const GOATCOUNTER_CODE = '';
   }
 
   /* =======================================================
+     Contact menu in the header ("Let's talk")
+     ======================================================= */
+  const contactBtn = document.querySelector('.nav-contact > .nav-cta');
+  const contactMenu = document.getElementById('contact-menu');
+  if (contactBtn && contactMenu) {
+    const items = () => [...contactMenu.querySelectorAll('[role="menuitem"]')];
+    const isOpen = () => !contactMenu.hidden;
+
+    function openMenu(focusFirst) {
+      contactMenu.hidden = false;
+      contactBtn.setAttribute('aria-expanded', 'true');
+      sfx('blip');
+      if (focusFirst) items()[0]?.focus();
+    }
+    function closeMenu(returnFocus) {
+      if (!isOpen()) return;
+      contactMenu.hidden = true;
+      contactBtn.setAttribute('aria-expanded', 'false');
+      if (returnFocus) contactBtn.focus();
+    }
+
+    contactBtn.addEventListener('click', e => {
+      // keyboard "click" (Enter/Space) has detail 0: move focus into the menu
+      if (isOpen()) closeMenu(false); else openMenu(e.detail === 0);
+    });
+    contactBtn.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); openMenu(true); }
+    });
+
+    contactMenu.addEventListener('keydown', e => {
+      const list = items();
+      const i = list.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
+      else if (e.key === 'Tab') closeMenu(false);
+    });
+
+    // close when clicking elsewhere or following a link
+    document.addEventListener('pointerdown', e => {
+      if (isOpen() && !e.target.closest('.nav-contact')) closeMenu(false);
+    });
+    contactMenu.addEventListener('click', e => {
+      if (e.target.closest('a')) closeMenu(false);
+    });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) closeMenu(true); });
+
+    // Copy email
+    const copyBtn = contactMenu.querySelector('.contact-copy');
+    copyBtn?.addEventListener('click', async () => {
+      const value = copyBtn.dataset.copy || '';
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(value);
+        ok = true;
+      } catch (err) {
+        // fallback for older browsers / non-secure pages
+        const area = document.createElement('textarea');
+        area.value = value;
+        area.setAttribute('readonly', '');
+        area.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+        document.body.appendChild(area);
+        area.select();
+        try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+        area.remove();
+      }
+      copyBtn.textContent = ok ? 'Copied ✓' : 'Press ⌘/Ctrl+C';
+      copyBtn.classList.toggle('is-copied', ok);
+      sfx('click');
+      clearTimeout(copyBtn._t);
+      copyBtn._t = setTimeout(() => { copyBtn.textContent = 'Copy'; copyBtn.classList.remove('is-copied'); }, 1800);
+    });
+  }
+
+  /* =======================================================
      Stats
      ======================================================= */
   const track = (name) => {

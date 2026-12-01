@@ -73,7 +73,7 @@
   // The base pace applies to every page. Case studies can adjust it with data-build-speed.
   // Section work runs faster than the intro and the bots' final poses.
   const DEFAULT_BUILD_SPEED = 0.75;
-  const BUILD_BOOST = 8;
+  const BUILD_BOOST = 6;
   const MOVE_PACE = 3;
   const BASE_SPEED = DEFAULT_BUILD_SPEED * (parseFloat(root.dataset.buildSpeed) || 1);
   let SPEED = BASE_SPEED * BUILD_BOOST;
