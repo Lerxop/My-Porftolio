@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Case study — Malik AlDahleh</title>
   <meta name="description" content="A selected project from Malik AlDahleh’s portfolio.">
-  <meta name="theme-color" content="#02050e">
+  <meta name="theme-color" content="#d1ccb4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -16,7 +16,8 @@
       // Light/dark choice is remembered per visitor (dark by default)
       var t = null;
       try { t = localStorage.getItem('theme'); } catch (e) {}
-      document.documentElement.dataset.theme = t === 'light' || t === 'nier' ? t : 'dark';
+      // Only the NieR theme is enabled for now (dark/light are hidden; see THEMES in ui.js)
+      document.documentElement.dataset.theme = 'nier';
       // Hides the layout until the bots build it. Remove this line to show the page without the build animation.
       document.documentElement.classList.add('js-build');
     })();
@@ -61,7 +62,7 @@
             <svg class="i-sound-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
             <svg class="i-sound-off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>
           </button>
-          <button type="button" class="icon-btn" data-action="theme" data-build="draw" data-name="theme" aria-label="Switch theme" title="Switch theme (dark / light / NieR)">
+          <button type="button" class="icon-btn" data-action="theme" hidden data-build="draw" data-name="theme" aria-label="Switch theme" title="Switch theme (dark / light / NieR)">
             <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
             <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
             <svg class="i-nier" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16"/><rect x="9" y="9" width="6" height="6" fill="currentColor" stroke="none"/><path d="M4 8h-2M4 16h-2M22 8h-2M22 16h-2"/></svg>

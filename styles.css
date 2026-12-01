@@ -582,6 +582,7 @@ button.nav-cta { border: 0; cursor: pointer; }
   padding-right: 12px;
   border-right: 1px solid var(--line-strong);
 }
+.icon-btn[hidden] { display: none !important; } /* e.g. the theme button while only one theme is enabled */
 .icon-btn {
   display: grid;
   place-items: center;

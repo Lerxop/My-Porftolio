@@ -158,11 +158,14 @@ const GOATCOUNTER_CODE = '';
      Theme
      ======================================================= */
   const themeMeta = document.querySelector('meta[name="theme-color"]');
-  const THEMES = ['dark', 'light', 'nier'];                  // the theme button cycles in this order
+  // Active themes. Only NieR for now; to bring dark/light back use ['dark', 'light', 'nier'],
+  // remove `hidden` from the theme button and restore the theme line in the <head> script.
+  const THEMES = ['nier'];
+  const HIDDEN_THEMES = ['dark', 'light'];
   const THEME_COLOR = { dark: '#02050e', light: '#f7f8fc', nier: '#d1ccb4' };
   const portraitImg = document.querySelector('.hero-media img[data-src-nier]');
   function setTheme(theme) {
-    const t = THEMES.includes(theme) ? theme : 'dark';
+    const t = THEMES.includes(theme) ? theme : THEMES[0];
     const changed = root.dataset.theme !== t;
     root.dataset.theme = t;
     try { localStorage.setItem('theme', t); } catch (e) { /* ignore */ }
@@ -339,8 +342,9 @@ const GOATCOUNTER_CODE = '';
         },
       },
       theme: {
-        about: 'theme dark | light | nier',
+        get about() { return `theme ${THEMES.join(' | ')}`; },
         run(arg) {
+          if (HIDDEN_THEMES.includes(arg)) return text(`the ${arg} theme is switched off for now`, 'err');
           const t = setTheme(THEMES.includes(arg) ? arg : nextTheme());
           text(`theme: ${t}${t === 'nier' ? ' · music plays while sound is on' : ''}`, 'ok');
         },
