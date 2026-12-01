@@ -16,15 +16,16 @@ For hosted use, run one instance of `server.cjs` with `HOST` and `PORT` configur
 
 The navigation includes a theme switch, an optional sound toggle, and an interactive terminal. Press `~` to open the terminal and type `help` to see its commands. The build animation offers a Skip button and follows the system’s reduced-motion preference.
 
-The theme button switches between two themes:
+The theme button opens a list of modes. Dark is the default, and the choice is remembered per visitor.
 
-- **NieR-style** (default): parchment colours, square panels, inverted menu highlights, sepia portrait.
-- **Steins;Gate-style**: washed-out watercolour paper with faded stains, heavy silhouette gears with square teeth that really mesh (each pair turns in opposite directions at speeds set by their tooth counts), a grey ring gear with a ticking clock hand, debris drifting through empty space, a nixie-tube readout above the name and an illustrated watercolour portrait.
+- **Dark** (default): deep navy with neon accents and the glitch portrait.
+- **NieR-style**: parchment colours, square panels, inverted menu highlights, sepia portrait.
+- **Steins;Gate-style**: washed-out watercolour paper with faded stains, heavy silhouette gears with square teeth that really mesh and are worn down with a photocopy-like texture (each pair turns in opposite directions at speeds set by their tooth counts), a grey ring gear with a ticking clock hand, debris drifting through empty space, faded ink stains along the bottom, a nixie-tube readout above the name and an illustrated watercolour portrait.
 
   An opening plays when the page opens in this theme (once per visit) and whenever you switch to it. It is drawn on a canvas and timed like the anime-style opening it is modelled on: one second of black, a hard cut to white where your name stutters in as torn ink splatters, a clean hold, a second ink stutter, construction lines cutting through the name, a blueprint of circles, gears and hourglass marks flooding in, an ink stain, an ink burst with a zoom blur and an indigo tint, then black gears turning in front of a white light. It lasts about 11 seconds and the bots start building once it ends. Skip it with the Skip button, Esc or any key. `steins.js` builds the gears and the opening.
 
-The terminal command `theme nier` or `theme steins` switches directly. The dark and light themes are still in the code but switched off. To bring them back, add them to `THEMES` in `ui.js` and update the theme line in the `<head>` script of both HTML files.
+The terminal command `theme dark`, `theme nier` or `theme steins` switches directly. The light theme is still in the code but switched off. To bring it back, add it to `THEMES` in `ui.js` and update the mode line in the `<head>` script of both HTML files.
 
 While sound is on, each theme plays its own original background piece that `sound.js` synthesises in the browser. The Steins;Gate opening has its own original score timed to its cuts (crackles on the ink stutters, pen scratches for the lines, a build-up, a boom on the ink burst and metal clanks for the gears), and the Steins;Gate music is a little quieter than the NieR music. None of this is the game's or show's soundtrack, which are copyrighted. Browsers only allow sound after a click, so on a first visit the opening shows “click anywhere for sound”.
 
-To play your own track for a theme instead, add it to `MUSIC_FILES` in `sound.js`, and only use audio you have the rights to publish. A Steins;Gate track starts from 0:00 together with the opening, so a track whose intro follows the same timing lines up with it. Change `MUSIC_VOLUME` in `sound.js` to make either theme's music louder or quieter.
+To play your own track for a theme instead, put the file in `assets/music/` and add its path to `MUSIC_FILES` in `sound.js`, for example `steins: 'assets/music/steins.mp3'`. It loops at that theme's volume. The Steins;Gate track fades in after the opening, which keeps its own score. If the file can't be loaded, the built-in piece plays instead. Only use audio you have the rights to publish: the site is public, so anyone can download the file. Change `MUSIC_VOLUME` in `sound.js` to make either theme's music louder or quieter.

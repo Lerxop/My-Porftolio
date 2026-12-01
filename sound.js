@@ -116,10 +116,12 @@ window.SFX = (() => {
      To use your own track for a theme instead, put the file in
      assets/ and add it to MUSIC_FILES, e.g.
        nier: 'assets/music/nier.mp3'
-     A Steins;Gate file starts from 0:00 together with the
-     opening sequence, so a track whose intro matches the
-     opening's timing lines up with it.
-     Only use music you have the rights to publish.
+     The file fades in once the Steins;Gate opening (which has
+     its own score) has finished, loops, and plays at the
+     theme's MUSIC_VOLUME. If it can't be loaded the built-in
+     piece plays instead.
+     Only use music you have the rights to publish: the site
+     is public, so the file is downloadable by anyone.
      ======================================================= */
   const MUSIC_FILES = { nier: '', steins: '' };
   // per-theme loudness (the Steins;Gate piece is a little quieter)
@@ -360,12 +362,37 @@ window.SFX = (() => {
   /* ---------- player ---------- */
   let playing = null;   // { theme, g0, timer, nextBar, bar } or { theme, audio }
   const fileAudios = {};
+  const fileFailed = {};
+
+  // fade an <audio> element's volume to `to` over `secs`, then run `done`
+  // (the timer lives on the element, so a new fade always replaces an old one)
+  function fadeAudio(p, to, secs, done) {
+    const a = p.audio;
+    clearInterval(a._fade);
+    if (to > 0 && a.paused) a.volume = 0;
+    const from = a.volume, t0 = performance.now();
+    a._fade = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / (secs * 1000));
+      a.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+      if (k >= 1) { clearInterval(a._fade); if (done) done(); }
+    }, 50);
+  }
 
   function startSong(theme) {
-    if (MUSIC_FILES[theme]) {
-      const a = fileAudios[theme] || (fileAudios[theme] = Object.assign(new Audio(MUSIC_FILES[theme]), { loop: true, volume: FILE_VOLUME(theme) }));
+    if (MUSIC_FILES[theme] && !fileFailed[theme]) {
+      let a = fileAudios[theme];
+      if (!a) {
+        a = fileAudios[theme] = Object.assign(new Audio(MUSIC_FILES[theme]), { loop: true, preload: 'auto' });
+        // a missing or broken file: fall back to the built-in piece
+        a.addEventListener('error', () => {
+          fileFailed[theme] = true;
+          if (playing && playing.audio === a) { playing = null; syncMusic(); }
+        });
+      }
+      const p = { theme, audio: a };
+      fadeAudio(p, FILE_VOLUME(theme), 2.5);
       a.play().catch(() => {});
-      playing = { theme, audio: a };
+      playing = p;
       return;
     }
     const song = SONGS[theme];
@@ -389,7 +416,7 @@ window.SFX = (() => {
     const p = playing;
     if (!p) return;
     playing = null;
-    if (p.audio) { p.audio.pause(); return; }
+    if (p.audio) { fadeAudio(p, 0, 1.2, () => p.audio.pause()); return; }
     clearInterval(p.timer);
     const now = ctx.currentTime;
     p.g0.bus.gain.cancelScheduledValues(now);
@@ -547,13 +574,6 @@ window.SFX = (() => {
     const theme = currentTheme();
     held = true;
     if (playing) stopSong();
-    if (MUSIC_FILES[theme]) {
-      // a track of your own: start it with the opening, in sync
-      held = false;
-      startSong(theme);
-      if (playing && playing.audio) { try { playing.audio.currentTime = offset; } catch (e) { /* not seekable yet */ } }
-      return true;
-    }
     const g0 = makeGraph(2.6, 0.375);
     g0.bus.gain.value = OPENING_VOLUME;
     const len = ctx.sampleRate * 2.5;
@@ -603,6 +623,8 @@ window.SFX = (() => {
     get musicPlaying() { return playing ? playing.theme : false; },
     // true while the Steins;Gate opening's own score is playing
     get openingPlaying() { return !!op; },
+    // the music file playing for the current theme ('' for the built-in piece)
+    get musicFile() { return playing && playing.audio && !playing.audio.paused ? playing.audio.getAttribute('src') : ''; },
 
     // Steins;Gate opening: start its score `offset` seconds in; stop (fade) it
     opening(offset = 0) { return openingStart(offset); },

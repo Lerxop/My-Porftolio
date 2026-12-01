@@ -153,19 +153,310 @@
     const R = size / 2;
     const svg = el('svg', { viewBox: `${-R} ${-R} ${size} ${size}`, width: size, height: size, class: 'sg-clock' });
     const ring = el('g', { class: 'sg-turn', style: '--dur:300s;--turn:360deg;--a0:0deg' }, svg);
-    el('path', { d: gearD({ teeth: 24, m, style: 'ring', slots: 10 }), fill: 'rgba(70,68,86,.16)', 'fill-rule': 'evenodd' }, ring);
-    const face = el('g', { fill: 'none', stroke: 'rgba(35,34,43,.3)', 'stroke-width': 1 }, svg);
+    el('path', { d: gearD({ teeth: 24, m, style: 'ring', slots: 10 }), fill: 'rgba(52,50,66,.3)', 'fill-rule': 'evenodd' }, ring);
+    const face = el('g', { fill: 'none', stroke: 'rgba(30,29,38,.5)', 'stroke-width': 1.2 }, svg);
     const rFace = R * 0.6;
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * TAU;
       el('line', { x1: Math.cos(a) * rFace * 0.86, y1: Math.sin(a) * rFace * 0.86, x2: Math.cos(a) * rFace, y2: Math.sin(a) * rFace }, face);
     }
     const minute = el('g', { class: 'sg-turn', style: '--dur:3600s;--turn:360deg;--a0:40deg' }, svg);
-    el('rect', { x: -2, y: -rFace * 0.78, width: 4, height: rFace * 0.86, fill: 'rgba(35,34,43,.45)' }, minute);
+    el('rect', { x: -2, y: -rFace * 0.78, width: 4, height: rFace * 0.86, fill: 'rgba(30,29,38,.6)' }, minute);
     const second = el('g', { class: 'sg-turn sg-tick', style: '--dur:60s;--turn:360deg;--a0:0deg' }, svg);
     el('line', { x1: 0, y1: rFace * 0.15, x2: 0, y2: -rFace * 0.95, stroke: 'rgba(154,54,38,.65)', 'stroke-width': 1.4 }, second);
     el('circle', { r: 3.5, fill: 'rgba(35,34,43,.55)' }, svg);
     return svg;
+  }
+
+  // irregular ink blot with a few droplets
+  function blot(ctx, x, y, r, rng, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const k = 7 + Math.floor(rng() * 6);
+    const pts = [];
+    for (let i = 0; i < k; i++) {
+      const a = (i / k) * TAU + rng() * 0.4;
+      const rr = r * (0.45 + rng() * 0.75);
+      pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * (0.6 + rng() * 0.6)]);
+    }
+    ctx.moveTo((pts[0][0] + pts[k - 1][0]) / 2, (pts[0][1] + pts[k - 1][1]) / 2);
+    for (let i = 0; i < k; i++) {
+      const n = pts[(i + 1) % k];
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + n[0]) / 2, (pts[i][1] + n[1]) / 2);
+    }
+    ctx.fill();
+    const drops = Math.floor(rng() * 4);
+    for (let i = 0; i < drops; i++) {
+      ctx.beginPath();
+      ctx.arc(x + (rng() - 0.5) * r * 3.4, y + (rng() - 0.5) * r * 2.4, r * (0.06 + rng() * 0.16), 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  /* ---------- dense ink scribble (the dark mass in the ink burst) ----------
+     Hundreds of fine strokes (lines, hatching, circles, arcs, boxes, small
+     gear outlines) packed tighter towards the centre, so the darkness is
+     built from detail rather than a soft gradient. Drawn around 0,0. */
+  function inkScribble(l, R, rng, n, power = 2.2) {
+    const INKC = '18,17,26', NAVYC = '38,36,90';
+    l.lineCap = 'round';
+    for (let k = 0; k < n; k++) {
+      const a = rng() * TAU, d = R * Math.pow(rng(), power);
+      const x = Math.cos(a) * d, y = Math.sin(a) * d;
+      const near = 1 - d / R;
+      l.strokeStyle = `rgba(${rng() < 0.28 ? NAVYC : INKC},${(0.16 + 0.62 * near * near + rng() * 0.12).toFixed(2)})`;
+      l.lineWidth = 0.5 + rng() * (0.5 + near * 1.3);
+      const roll = rng();
+      l.beginPath();
+      if (roll < 0.3) {
+        const ang = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4, rng() * TAU][Math.floor(rng() * 5)];
+        const len = R * (0.03 + rng() * 0.3) * (0.4 + near);
+        l.moveTo(x, y);
+        l.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+      } else if (roll < 0.42) {
+        // hatching: a few short parallel strokes
+        const ang = rng() * TAU, len = R * (0.02 + rng() * 0.08), gap = 2 + rng() * 3;
+        const nx = -Math.sin(ang) * gap, ny = Math.cos(ang) * gap;
+        for (let j = 0; j < 3 + Math.floor(rng() * 4); j++) {
+          l.moveTo(x + nx * j, y + ny * j);
+          l.lineTo(x + nx * j + Math.cos(ang) * len, y + ny * j + Math.sin(ang) * len);
+        }
+      } else if (roll < 0.64) l.arc(x, y, 1.2 + rng() * R * 0.07, 0, TAU);
+      else if (roll < 0.76) { const r = R * (0.04 + rng() * 0.2), a0 = rng() * TAU; l.arc(x, y, r, a0, a0 + 0.5 + rng() * 2); }
+      else if (roll < 0.88) l.rect(x, y, R * (0.01 + rng() * 0.06), R * (0.01 + rng() * 0.05));
+      else if (roll < 0.94) {
+        const teeth = 8 + Math.floor(rng() * 8);
+        l.save();
+        l.translate(x, y);
+        l.rotate(rng() * TAU);
+        l.stroke(new Path2D(gearD({ teeth, m: (R * (0.02 + rng() * 0.05) * 2) / teeth, spokes: 4 })));
+        l.restore();
+        continue;
+      } else {
+        // a fleck of ink
+        l.fillStyle = l.strokeStyle;
+        l.arc(x, y, 0.6 + rng() * 1.8 * (0.3 + near), 0, TAU);
+        l.fill();
+        continue;
+      }
+      l.stroke();
+    }
+  }
+
+  // render a scribble onto its own canvas (size 2R) so it can be zoom-blurred cheaply
+  function scribbleLayer(R, dpr, seed, n) {
+    const size = Math.ceil(R * 2);
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(size * dpr);
+    cv.height = Math.ceil(size * dpr);
+    const l = cv.getContext('2d');
+    l.setTransform(dpr, 0, 0, dpr, 0, 0);
+    l.translate(size / 2, size / 2);
+    inkScribble(l, R, seeded(seed), n);
+    // a little depth at the very centre, kept tight so the strokes still read
+    const g = l.createRadialGradient(0, 0, 0, 0, 0, R * 0.2);
+    g.addColorStop(0, 'rgba(6,6,12,.55)');
+    g.addColorStop(1, 'rgba(6,6,12,0)');
+    l.fillStyle = g;
+    l.fillRect(-R * 0.2, -R * 0.2, R * 0.4, R * 0.4);
+    return { cv, size };
+  }
+
+  /* ---------- grunge: the worn, photocopied texture of the opening's dark shapes ----------
+     A tile of marks (mottling, vertical streaks, scratches, faint typed
+     text, white specks). 'light' draws the marks in a pale blue-grey to lay
+     over dark fills; 'mask' punches them out of solid white so a CSS mask
+     fades whatever it covers in the same pattern. */
+  const grungeCache = {};
+  function grungeTile(kind = 'light') {
+    if (grungeCache[kind]) return grungeCache[kind];
+    const S = 640;
+    const t = document.createElement('canvas');
+    t.width = t.height = S;
+    const g = t.getContext('2d');
+    const rng = seeded(kind === 'mask' ? 337187 : 1130205);
+    if (kind === 'mask') {
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, S, S);
+      g.globalCompositeOperation = 'destination-out';
+    }
+    const mark = a => (kind === 'mask' ? `rgba(0,0,0,${a})` : `rgba(196,202,226,${a})`);
+    // mottling: soft patches of uneven ink
+    for (let i = 0; i < 520; i++) blot(g, rng() * S, rng() * S, 1.5 + Math.pow(rng(), 2) * 18, rng, mark((0.04 + rng() * 0.16).toFixed(2)));
+    // vertical streaks, like a worn print or a scan line
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = mark((0.04 + rng() * 0.2).toFixed(2));
+      const x = rng() * S, y = rng() * S;
+      g.fillRect(x, y, 0.6 + rng() * 2.4, 20 + rng() * 140);
+    }
+    // scratches
+    g.lineCap = 'round';
+    for (let i = 0; i < 60; i++) {
+      g.strokeStyle = mark((0.1 + rng() * 0.3).toFixed(2));
+      g.lineWidth = 0.5 + rng() * 1.3;
+      const x = rng() * S, y = rng() * S, a = -0.6 + rng() * 1.2 + (rng() < 0.5 ? Math.PI / 2 : 0), l = 6 + rng() * 40;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      g.stroke();
+    }
+    // faint typed text bleeding through
+    const chars = 'abcdefghijklmnoprstuvwyz0123456789';
+    for (let row = 0; row < 22; row++) {
+      g.font = `${10 + Math.floor(rng() * 9)}px "JetBrains Mono", ui-monospace, monospace`;
+      g.fillStyle = mark((0.05 + rng() * 0.09).toFixed(2));
+      let line = '';
+      for (let k = 0; k < 30; k++) line += rng() < 0.18 ? ' ' : chars[Math.floor(rng() * chars.length)];
+      g.fillText(line, -rng() * 60, rng() * S);
+    }
+    // white specks and flecks
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = mark((0.2 + rng() * 0.6).toFixed(2));
+      g.fillRect(rng() * S, rng() * S, 0.6 + rng() * 2.2, 0.6 + rng() * 2.2);
+    }
+    grungeCache[kind] = t;
+    return t;
+  }
+
+  /* ---------- ink stains along the bottom of the background ----------
+     Spilled ink that has soaked into the paper and dried: irregular shapes
+     of different sizes placed unevenly, a soft bleed around the edge, a
+     darker dried rim, tide lines, uneven density inside and a few drops
+     nearby. Painted once (and again when the window width changes). */
+  // a closed, organic outline: low wobble for the overall shape, finer wobble for the edge
+  function stainPath(cx, cy, r, rng, squash) {
+    const waves = [[2 + Math.floor(rng() * 2), 0.2], [4 + Math.floor(rng() * 3), 0.1], [9 + Math.floor(rng() * 5), 0.045], [17 + Math.floor(rng() * 8), 0.02]]
+      .map(([f, amp]) => [f, amp * (0.6 + rng() * 0.8), rng() * TAU]);
+    const n = 90, pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU;
+      let k = 1 + (rng() - 0.5) * 0.025;
+      for (const [f, amp, ph] of waves) k += amp * Math.sin(f * a + ph);
+      pts.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k * squash]);
+    }
+    const p = new Path2D();
+    p.moveTo((pts[0][0] + pts[n - 1][0]) / 2, (pts[0][1] + pts[n - 1][1]) / 2);
+    for (let i = 0; i < n; i++) {
+      const q = pts[(i + 1) % n];
+      p.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + q[0]) / 2, (pts[i][1] + q[1]) / 2);
+    }
+    p.closePath();
+    p.pts = pts;
+    return p;
+  }
+
+  function paintStain(c, cx, cy, r, rng) {
+    const squash = 0.55 + rng() * 0.35;
+    const outer = stainPath(cx, cy, r, rng, squash);
+    c.save();
+    // the bleed: ink that crept into the paper fibres around the edge
+    c.shadowColor = 'rgba(24,22,34,.55)';
+    c.shadowBlur = r * 0.18;
+    c.fillStyle = 'rgba(24,22,34,.28)';
+    c.fill(outer);
+    c.shadowBlur = 0;
+    c.shadowColor = 'transparent';
+    // the body: overlapping pools of different darkness
+    c.fillStyle = 'rgba(20,22,38,.58)';
+    c.fill(outer);
+    for (let k = 0; k < 4; k++) {
+      const pr = r * (0.3 + rng() * 0.45);
+      const px = cx + (rng() - 0.5) * r * 0.9, py = cy + (rng() - 0.5) * r * squash * 0.7;
+      c.fillStyle = `rgba(14,15,28,${(0.25 + rng() * 0.3).toFixed(2)})`;
+      c.fill(stainPath(px, py, pr, rng, 0.6 + rng() * 0.4));
+    }
+    // inside the stain only: a lighter bloom, granulation and tide lines
+    c.save();
+    c.clip(outer);
+    const bx = cx + (rng() - 0.5) * r * 0.6, by = cy - r * squash * (0.1 + rng() * 0.3), br = r * (0.25 + rng() * 0.25);
+    const bloom = c.createRadialGradient(bx, by, 0, bx, by, br);
+    bloom.addColorStop(0, 'rgba(120,116,140,.35)');
+    bloom.addColorStop(1, 'rgba(120,116,140,0)');
+    c.fillStyle = bloom;
+    c.fillRect(bx - br, by - br, br * 2, br * 2);
+    const specks = Math.round(r * 2.2);
+    for (let k = 0; k < specks; k++) {
+      const a = rng() * TAU, d = Math.sqrt(rng()) * r;
+      c.fillStyle = rng() < 0.5 ? `rgba(160,156,176,${(rng() * 0.18).toFixed(2)})` : `rgba(4,4,10,${(rng() * 0.35).toFixed(2)})`;
+      c.beginPath();
+      c.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d * squash, 0.4 + rng() * 1.6, 0, TAU);
+      c.fill();
+    }
+    c.lineWidth = 1;
+    for (let k = 0; k < 2; k++) {
+      c.strokeStyle = `rgba(4,4,10,${(0.05 + rng() * 0.07).toFixed(2)})`;
+      c.stroke(stainPath(cx + (rng() - 0.5) * r * 0.15, cy, r * (0.62 + k * 0.17), rng, squash));
+    }
+    c.restore();
+    // the dried rim: ink collects at the edge as it dries, soft rather than drawn
+    c.save();
+    c.clip(outer);
+    c.shadowColor = 'rgba(2,2,6,.7)';
+    c.shadowBlur = Math.max(3, r * 0.05);
+    c.lineWidth = Math.max(2, r * 0.04);
+    c.strokeStyle = 'rgba(2,2,6,.35)';
+    c.stroke(outer);
+    c.restore();
+    // a ragged edge: ink feathering out into the paper at random points
+    const pts = outer.pts;
+    const fringe = Math.round(6 + r / 8);
+    for (let k = 0; k < fringe; k++) {
+      const [px, py] = pts[Math.floor(rng() * pts.length)];
+      const fr = r * (0.02 + rng() * 0.07);
+      blot(c, px + (px - cx) * 0.04, py + (py - cy) * 0.04, fr, rng, `rgba(10,10,18,${(0.35 + rng() * 0.35).toFixed(2)})`);
+    }
+    c.restore();
+  }
+
+  function paintSplash(cv) {
+    const W = innerWidth, H = innerHeight;
+    const small = W < 700;
+    const h = Math.round(Math.min(H * (small ? 0.3 : 0.36), 400));
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(h * dpr);
+    cv.style.height = h + 'px';
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, h);
+    const rng = seeded(571024);
+    // uneven: a big stain, a couple of middling ones and small ones, at random places
+    const sizes = small ? [1, 0.45, 0.22] : [1, 0.62, 0.38, 0.2, 0.14];
+    const R = h * (small ? 0.9 : 0.75);
+    const placed = [];
+    sizes.forEach((k, i) => {
+      const r = R * k * (0.85 + rng() * 0.3);
+      let x = 0;
+      for (let tries = 0; tries < 12; tries++) {
+        x = W * (0.03 + rng() * 0.94);
+        // keep them from lining up: no two centres too close, but allow overlaps
+        if (placed.every(p => Math.abs(p - x) > W * 0.12)) break;
+      }
+      placed.push(x);
+      const y = h * (i === 0 ? 1.05 : 0.8 + rng() * 0.3);
+      paintStain(c, x, y, r, rng);
+      // a few drops thrown off the bigger stains
+      if (k > 0.3) {
+        for (let d = 0; d < 3 + Math.floor(rng() * 5); d++) {
+          const a = Math.PI * (1.05 + rng() * 0.9), dist = r * (1.05 + rng() * 0.6);
+          const dr = r * (0.02 + rng() * 0.06);
+          paintStain(c, x + Math.cos(a) * dist, y + Math.sin(a) * dist * 0.7, dr, rng);
+        }
+      }
+    });
+    // wear the stains down with the grunge texture (only where there is ink)
+    c.globalCompositeOperation = 'source-atop';
+    c.fillStyle = c.createPattern(grungeTile('light'), 'repeat');
+    c.fillRect(0, 0, W, h);
+    // fade out towards the top
+    c.globalCompositeOperation = 'destination-in';
+    const fade = c.createLinearGradient(0, 0, 0, h);
+    fade.addColorStop(0, 'rgba(0,0,0,0)');
+    fade.addColorStop(0.25, 'rgba(0,0,0,.7)');
+    fade.addColorStop(0.5, 'rgba(0,0,0,1)');
+    c.fillStyle = fade;
+    c.fillRect(0, 0, W, h);
+    c.globalCompositeOperation = 'source-over';
   }
 
   /* ---------- the world behind the page ---------- */
@@ -174,29 +465,39 @@
     world.className = 'sg-world';
     world.setAttribute('aria-hidden', 'true');
     const anchor = cls => { const a = document.createElement('div'); a.className = 'sg-anchor ' + cls; world.appendChild(a); return a; };
-    const INK = 'rgba(28,27,36,.11)';
-    const GREY = 'rgba(70,68,86,.08)';
+    const INK = 'rgba(22,21,30,.26)';
+    const GREY = 'rgba(60,58,78,.17)';
 
     // top right: a big gear mostly off-screen driving two smaller ones
-    const m1 = 17;
+    const m1 = 25;
     const tr = anchor('tr');
-    train(m1, { teeth: 36, x: -120, y: -70, a: 0, w: 0.028, spokes: 8 }, [
+    train(m1, { teeth: 36, x: -170, y: -110, a: 0, w: 0.028, spokes: 8 }, [
       { teeth: 16, angle: 148, spokes: 5 },
       { teeth: 22, angle: 92, spokes: 6, grey: true },
     ]).forEach(g => tr.appendChild(svgGear(g, m1, { fill: g.grey ? GREY : INK })));
 
     // bottom left
-    const m2 = 15;
+    const m2 = 22;
     const bl = anchor('bl');
-    train(m2, { teeth: 30, x: 70, y: 60, a: 0.2, w: -0.034, spokes: 6 }, [
+    train(m2, { teeth: 30, x: 90, y: 110, a: 0.2, w: -0.034, spokes: 6 }, [
       { teeth: 12, angle: -52, spokes: 4 },
       { teeth: 18, angle: -10, spokes: 5, grey: true },
     ]).forEach(g => bl.appendChild(svgGear(g, m2, { fill: g.grey ? GREY : INK })));
 
     // the grey ring gear with the clock
-    const clock = clockGear(300);
+    const clock = clockGear(400);
     clock.style.cssText = 'left:6%;top:16%';
     world.appendChild(clock);
+
+    // dried ink stains along the bottom
+    const splash = document.createElement('canvas');
+    splash.className = 'sg-splash';
+    world.appendChild(splash);
+    let lastW = 0;
+    const repaint = () => { if (innerWidth !== lastW) { lastW = innerWidth; paintSplash(splash); } };
+    repaint();
+    let rt = 0;
+    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(repaint, 250); });
 
     // debris drifting upwards
     for (let i = 0; i < 14; i++) {
@@ -206,6 +507,7 @@
       d.style.cssText = `left:${rand(2, 96)}%;width:${w}px;height:${h}px;--dur:${rand(28, 60)}s;--delay:${-rand(0, 60)}s;--dx:${rand(-120, 120)}px;--rot:${rand(-540, 540)}deg;clip-path:polygon(${rand(0, 30)}% 0,100% ${rand(0, 40)}%,${rand(70, 100)}% 100%,0 ${rand(50, 100)}%)`;
       world.appendChild(d);
     }
+    try { world.style.setProperty('--grunge', `url(${grungeTile('mask').toDataURL()})`); } catch (e) { /* no canvas: plain gears */ }
     document.body.insertBefore(world, document.body.firstChild);
   }
 
@@ -233,7 +535,8 @@
 
     const titleText = (document.querySelector('.logo-name')?.textContent || 'Malik AlDahleh').replace(/\s+/g, ' ').trim();
     let W = 0, H = 0, dpr = 1, small = false;
-    let title = null, prims = [], stain = [], streaks = [], shot = null, snap = null;
+    let title = null, prims = [], stain = [], streaks = [], shot = null, snap = null, core = null;
+    const shotLayer = document.createElement('canvas');
 
     /* ----- building blocks, rebuilt when the window size changes ----- */
     function setup() {
@@ -247,6 +550,8 @@
       stain = buildStain();
       streaks = buildStreaks();
       shot = buildGearShot();
+      shotLayer.width = cv.width;
+      shotLayer.height = cv.height;
       snap = null;
     }
 
@@ -287,31 +592,6 @@
       tc.textAlign = 'right';
       tc.fillText('P O R T F O L I O', w - pad * 0.5, base - fs * 0.78);
       return { cv: t, w, h, fs, x: W / 2 - w / 2, y: H * 0.48 - h / 2 };
-    }
-
-    // irregular ink blot with a few droplets
-    function blot(ctx, x, y, r, rng, color) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      const k = 7 + Math.floor(rng() * 6);
-      const pts = [];
-      for (let i = 0; i < k; i++) {
-        const a = (i / k) * TAU + rng() * 0.4;
-        const rr = r * (0.45 + rng() * 0.75);
-        pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * (0.6 + rng() * 0.6)]);
-      }
-      ctx.moveTo((pts[0][0] + pts[k - 1][0]) / 2, (pts[0][1] + pts[k - 1][1]) / 2);
-      for (let i = 0; i < k; i++) {
-        const n = pts[(i + 1) % k];
-        ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + n[0]) / 2, (pts[i][1] + n[1]) / 2);
-      }
-      ctx.fill();
-      const drops = Math.floor(rng() * 4);
-      for (let i = 0; i < drops; i++) {
-        ctx.beginPath();
-        ctx.arc(x + (rng() - 0.5) * r * 3.4, y + (rng() - 0.5) * r * 2.4, r * (0.06 + rng() * 0.16), 0, TAU);
-        ctx.fill();
-      }
     }
 
     // the title torn into horizontal strips that slide sideways, blotted and eaten away
@@ -509,7 +789,7 @@
         const x = cx + Math.cos(s.a) * dist, y = cy + Math.sin(s.a) * dist * 0.8;
         const r = s.r * S * (0.4 + k * s.v);
         const g = c.createRadialGradient(x, y, 0, x, y, r);
-        g.addColorStop(0, `rgba(70,68,84,${0.32 * k})`);
+        g.addColorStop(0, `rgba(70,68,84,${0.18 * k})`);
         g.addColorStop(1, 'rgba(70,68,84,0)');
         c.fillStyle = g;
         c.fillRect(x - r, y - r, r * 2, r * 2);
@@ -590,7 +870,38 @@
       c.globalAlpha = 0.55;
       shot.back.forEach(g => draw(g, '#57537a', false));
       c.globalAlpha = 1;
-      shot.front.forEach(g => draw(g, '#0c0b11', true));
+      c.restore();
+      // the front gears go on their own layer so the grunge only lands on them
+      const L = shotLayer.getContext('2d');
+      L.setTransform(1, 0, 0, 1, 0, 0);
+      L.clearRect(0, 0, shotLayer.width, shotLayer.height);
+      L.setTransform(dpr, 0, 0, dpr, 0, 0);
+      L.translate(cx, cy);
+      L.scale(push, push);
+      L.translate(-cx, -cy);
+      shot.front.forEach(g => {
+        L.save();
+        L.translate(g.x, g.y);
+        L.rotate(g.a + g.w * time);
+        L.fillStyle = '#181a2b';
+        L.fill(g.path, 'evenodd');
+        L.restore();
+      });
+      L.setTransform(dpr, 0, 0, dpr, 0, 0);
+      L.globalCompositeOperation = 'source-atop';
+      const pat = L.createPattern(grungeTile('light'), 'repeat');
+      // the texture shifts a little on every 1/8 s frame, like a flickering print
+      const step = Math.floor(T * 8);
+      if (pat.setTransform) pat.setTransform(new DOMMatrix().translate((step * 137) % 640, (step * 71) % 640));
+      L.fillStyle = pat;
+      L.fillRect(0, 0, W, H);
+      // a second, offset pass: heavier wear, like the opening's photocopied gears
+      if (pat.setTransform) pat.setTransform(new DOMMatrix().translate((step * 53 + 311) % 640, (step * 97 + 173) % 640).rotate(90));
+      L.fillRect(0, 0, W, H);
+      L.globalCompositeOperation = 'source-over';
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.drawImage(shotLayer, 0, 0);
       c.restore();
     }
 
@@ -664,6 +975,7 @@
           snap.width = cv.width;
           snap.height = cv.height;
           snap.getContext('2d').drawImage(cv, 0, 0);
+          core = scribbleLayer(Math.min(W, H) * 0.5, dpr, 7919, small ? 1100 : 1900);
         }
         const u = (T - 7) / 2;
         const cx = W * 0.52, cy = H * 0.5;
@@ -674,7 +986,7 @@
         for (let k = 0; k < copies; k++) {
           const s = 1 + zoom * (k / (copies - 1));
           c.save();
-          c.globalAlpha = k === 0 ? 0.5 : 0.2;
+          c.globalAlpha = k === 0 ? 0.85 : 0.13;
           c.translate(cx, cy);
           c.rotate(u * 0.05 * (k / copies));
           c.scale(s, s);
@@ -693,19 +1005,19 @@
           c.lineTo(cx + Math.cos(s.a) * r2, cy + Math.sin(s.a) * r2);
           c.stroke();
         }
-        // the dark core
-        const R = Math.min(W, H) * (0.16 + 0.22 * ease(u * 1.5));
+        // the dark core: a dense scribble that grows out of the middle
+        const R0 = core.size / 2;
+        const grow = 0.4 + 0.8 * ease(u * 1.3);
+        for (let k = 2; k >= 0; k--) {
+          const sc = grow * (1 + k * 0.06 * (0.5 + u));
+          c.globalAlpha = k ? 0.14 : 1;
+          c.drawImage(core.cv, cx - R0 * sc, cy - R0 * sc, R0 * 2 * sc, R0 * 2 * sc);
+        }
+        c.globalAlpha = 1;
+        // indigo tint, light enough to keep the lines crisp
         c.save();
         c.globalCompositeOperation = 'multiply';
-        const g = c.createRadialGradient(cx, cy, 0, cx, cy, R);
-        g.addColorStop(0, 'rgba(6,6,14,.95)');
-        g.addColorStop(0.35, 'rgba(20,19,40,.55)');
-        g.addColorStop(1, 'rgba(40,38,70,0)');
-        c.fillStyle = g;
-        c.fillRect(cx - R, cy - R, R * 2, R * 2);
-        for (let i = 0; i < 34; i++) { const a = rng() * TAU, d = Math.pow(rng(), 0.7) * R * 0.95; blot(c, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.85, R * (0.03 + rng() * 0.12), rng, 'rgba(10,10,20,.5)'); }
-        // indigo tint
-        c.fillStyle = `rgba(196,192,236,${0.3 + 0.5 * u})`;
+        c.fillStyle = `rgba(206,202,240,${0.2 + 0.3 * u})`;
         c.fillRect(0, 0, W, H);
         c.restore();
         // flash to white into the next cut

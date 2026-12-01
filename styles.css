@@ -626,12 +626,59 @@ button.nav-cta { border: 0; cursor: pointer; }
 }
 .icon-btn[aria-pressed="true"] .i-sound-off,
 .icon-btn[aria-pressed="false"] .i-sound-on { display: none; }
-/* theme button shows the icon of the NEXT theme (ui.js sets data-next) */
+/* theme button shows the icon of the current mode (ui.js sets data-current) */
 .i-sun, .i-moon, .i-nier, .i-steins { display: none; }
-[data-action="theme"][data-next="light"] .i-sun,
-[data-action="theme"][data-next="dark"] .i-moon,
-[data-action="theme"][data-next="nier"] .i-nier,
-[data-action="theme"][data-next="steins"] .i-steins { display: block; }
+[data-action="theme"][data-current="light"] .i-sun,
+[data-action="theme"][data-current="dark"] .i-moon,
+[data-action="theme"][data-current="nier"] .i-nier,
+[data-action="theme"][data-current="steins"] .i-steins { display: block; }
+[data-action="theme"][aria-expanded="true"] { color: var(--accent); }
+
+/* the list of modes under the theme button (built by ui.js) */
+.nav-theme { position: relative; display: flex; }
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: -8px;
+  z-index: 5;
+  width: 270px;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line-strong));
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--highlight), 0 30px 60px -24px rgba(0, 0, 0, .85), 0 0 50px -22px color-mix(in srgb, var(--accent) 55%, transparent);
+  transform-origin: top right;
+  animation: menu-in .22s cubic-bezier(.2, .8, .2, 1);
+}
+.theme-menu[hidden] { display: none; }
+.theme-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  outline-offset: -2px;
+  transition: background-color .15s ease;
+}
+.theme-item:hover, .theme-item:focus-visible { background: var(--card-2); }
+.theme-item[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.theme-check { margin-left: auto; color: var(--accent); font-size: 14px; opacity: 0; }
+.theme-item[aria-checked="true"] .theme-check { opacity: 1; }
+.theme-item .ci-icon svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme="nier"] .theme-menu { border-radius: 0; }
+:root[data-theme="nier"] .theme-item { border-radius: 0; }
+:root[data-theme="nier"] .theme-item[aria-checked="true"] { background: var(--ink); color: var(--bg); }
+:root[data-theme="nier"] .theme-item[aria-checked="true"] small { color: inherit; opacity: .8; }
+:root[data-theme="steins"] .theme-menu { border-radius: 4px; background: var(--card); border-color: var(--line-strong); }
+@media (max-width: 640px) {
+  .theme-menu { position: fixed; top: 76px; left: 12px; right: 12px; width: auto; }
+}
 
 /* ---------- Project cards (links to case studies) ---------- */
 
@@ -1926,6 +1973,13 @@ button.nav-cta { border: 0; cursor: pointer; }
 }
 .sg-world svg { position: absolute; overflow: visible; }
 .sg-anchor { position: absolute; width: 0; height: 0; }
+/* a faint paper glow keeps text readable over the gears and ink splashes */
+:root[data-theme="steins"] .section :is(p, h1, h2, h3, li) {
+  text-shadow: 0 0 3px rgba(241, 237, 228, .95), 0 0 10px rgba(241, 237, 228, .8);
+}
+/* gears worn down with the grunge texture (steins.js sets --grunge) */
+.sg-gear, .sg-clock { -webkit-mask-image: var(--grunge, none); mask-image: var(--grunge, none); -webkit-mask-size: 320px; mask-size: 320px; }
+.sg-splash { position: absolute; left: 0; bottom: 0; width: 100%; pointer-events: none; mix-blend-mode: multiply; opacity: .85; }
 .sg-anchor.tr { right: 0; top: 0; }
 .sg-anchor.bl { left: 0; bottom: 0; }
 /* meshing gears: each turns from its own starting angle at a speed set by its teeth */

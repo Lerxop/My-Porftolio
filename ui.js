@@ -158,35 +158,100 @@ const GOATCOUNTER_CODE = '';
      Theme
      ======================================================= */
   const themeMeta = document.querySelector('meta[name="theme-color"]');
-  // Active themes, in the order the theme button cycles through them.
-  // Dark/light are hidden for now; to bring them back add them here and update the
-  // theme line in the <head> script of index.html and project.html.
-  const THEMES = ['nier', 'steins'];
-  const HIDDEN_THEMES = ['dark', 'light'];
+  // Modes listed in the menu under the theme button, in this order. Light is
+  // hidden for now; to bring it back add it here and update the mode line in
+  // the <head> script of index.html and project.html.
+  const THEMES = ['dark', 'nier', 'steins'];
+  const HIDDEN_THEMES = ['light'];
   const THEME_NAMES = { dark: 'Dark', light: 'Light', nier: 'NieR', steins: 'Steins;Gate' };
+  const THEME_NOTES = { dark: 'Deep navy, the default', light: 'Bright and plain', nier: 'Parchment menus, sepia portrait', steins: 'Gears, ink and an opening' };
   const THEME_COLOR = { dark: '#02050e', light: '#f7f8fc', nier: '#d1ccb4', steins: '#f1ede4' };
   const themeBtns = [...document.querySelectorAll('[data-action="theme"]')];
   const portraitImg = document.querySelector('.hero-media img[data-src-nier]');
   const nextTheme = () => THEMES[(THEMES.indexOf(root.dataset.theme) + 1) % THEMES.length];
+
+  // the list of modes that opens from the theme button
+  const ICONS = {};
+  themeBtns[0]?.querySelectorAll('svg').forEach(svg => {
+    const k = { 'i-moon': 'dark', 'i-sun': 'light', 'i-nier': 'nier', 'i-steins': 'steins' }[svg.getAttribute('class')];
+    if (k) ICONS[k] = svg.outerHTML.replace(/class="[^"]*"/, 'aria-hidden="true"');
+  });
+  const themeMenus = themeBtns.map((btn, n) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'nav-theme';
+    btn.replaceWith(wrap);
+    wrap.appendChild(btn);
+    const menu = document.createElement('div');
+    menu.className = 'theme-menu';
+    menu.id = `theme-menu-${n}`;
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Modes');
+    menu.hidden = true;
+    menu.innerHTML = `<p class="contact-menu-title">Modes</p>` + THEMES.map(t => `
+      <button type="button" class="theme-item" role="menuitemradio" aria-checked="false" data-mode="${t}">
+        <span class="ci-icon">${ICONS[t] || ''}</span>
+        <span class="ci-text"><b>${THEME_NAMES[t]}</b><small>${THEME_NOTES[t]}</small></span>
+        <span class="theme-check" aria-hidden="true">✓</span>
+      </button>`).join('');
+    wrap.appendChild(menu);
+    btn.setAttribute('aria-controls', menu.id);
+    const items = () => [...menu.querySelectorAll('.theme-item')];
+    const isOpen = () => !menu.hidden;
+    const open = focus => {
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      sfx('blip');
+      if (focus) (items().find(i => i.getAttribute('aria-checked') === 'true') || items()[0]).focus();
+    };
+    const close = returnFocus => {
+      if (!isOpen()) return;
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      if (returnFocus) btn.focus();
+    };
+    btn.addEventListener('click', e => { if (isOpen()) close(false); else open(e.detail === 0); });
+    btn.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); open(true); } });
+    menu.addEventListener('click', e => {
+      const item = e.target.closest('.theme-item');
+      if (!item) return;
+      close(e.detail === 0);
+      setTheme(item.dataset.mode);
+      sfx('click');
+    });
+    menu.addEventListener('keydown', e => {
+      const list = items();
+      const i = list.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+      else if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
+      else if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); }
+      else if (e.key === 'Tab') close(false);
+    });
+    document.addEventListener('pointerdown', e => { if (isOpen() && !wrap.contains(e.target)) close(false); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) close(true); });
+    return menu;
+  });
+
   function setTheme(theme) {
     const t = THEMES.includes(theme) ? theme : THEMES[0];
     const changed = root.dataset.theme !== t;
     root.dataset.theme = t;
-    try { localStorage.setItem('theme', t); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('mode', t); } catch (e) { /* ignore */ }
     if (themeMeta) themeMeta.content = THEME_COLOR[t];
     // each theme has its own version of the portrait
     if (portraitImg) {
       const src = { nier: portraitImg.dataset.srcNier, steins: portraitImg.dataset.srcSteins }[t] || portraitImg.dataset.srcDefault;
       if (src && portraitImg.getAttribute('src') !== src) portraitImg.setAttribute('src', src);
     }
-    // the button shows the icon of the theme it switches to
-    const next = nextTheme();
+    // the button shows the current mode's icon; the menu ticks it
     themeBtns.forEach(b => {
-      b.dataset.next = next;
-      b.title = `Switch to the ${THEME_NAMES[next]} theme`;
+      b.dataset.current = t;
+      b.title = `Mode: ${THEME_NAMES[t]} (choose a mode)`;
       b.setAttribute('aria-label', b.title);
       b.hidden = THEMES.length < 2;
     });
+    themeMenus.forEach(m => m.querySelectorAll('.theme-item').forEach(i => i.setAttribute('aria-checked', String(i.dataset.mode === t))));
     document.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: t, changed } }));
     return t;
   }
@@ -257,7 +322,6 @@ const GOATCOUNTER_CODE = '';
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const action = btn.dataset.action;
-    if (action === 'theme') { setTheme(nextTheme()); sfx('click'); }
     if (action === 'sound' && window.SFX) {
       // If this very click is the one that started audio, keep sound on (play the chime) instead of muting
       if (window.SFX.justStarted) window.SFX.set(true);
