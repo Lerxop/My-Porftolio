@@ -320,7 +320,9 @@ const GOATCOUNTER_CODE = '';
           if (!doc) return dim('open the home page to read this');
           doc.querySelectorAll('#contact a').forEach(link => {
             const external = link.target === '_blank' ? ' target="_blank" rel="noopener"' : '';
-            print(`<a href="${esc(link.getAttribute('href'))}"${external}>${esc(link.textContent.trim())}</a>`);
+            // logo-only buttons have no text, so fall back to their label
+            const label = link.textContent.trim() || link.getAttribute('aria-label') || link.getAttribute('href');
+            print(`<a href="${esc(link.getAttribute('href'))}"${external}>${esc(label)}</a>`);
           });
         },
       },

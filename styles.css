@@ -521,7 +521,42 @@ button.nav-cta { border: 0; cursor: pointer; }
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.contact-profiles { display: flex; flex-wrap: wrap; gap: 10px; }
+.contact-profiles { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* Social logo buttons (Instagram, Discord, GitHub) */
+.social-btn {
+  --brand: var(--ink);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--card-2);
+  color: var(--ink);
+  box-shadow: var(--highlight);
+  transition: transform .2s ease, background .25s ease, border-color .25s ease, color .25s ease, box-shadow .25s ease;
+}
+.social-btn svg { width: 24px; height: 24px; fill: currentColor; }
+.social-btn:hover, .social-btn:focus-visible {
+  transform: translateY(-3px);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 14px 30px -12px var(--brand);
+}
+.social-instagram { --brand: #dd2a7b; }
+.social-instagram:hover, .social-instagram:focus-visible { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 40%, #d6249f 65%, #285aeb 100%); }
+.social-discord { --brand: #5865f2; }
+.social-discord:hover, .social-discord:focus-visible { background: #5865f2; }
+.social-github { --brand: rgba(255, 255, 255, .35); }
+.social-github:hover, .social-github:focus-visible { background: var(--ink); color: var(--bg); }
+
+/* Brand logos inside the header contact menu */
+.ci-icon svg.brand { fill: currentColor; stroke: none; }
+.ci-instagram .ci-icon { color: #e1306c; }
+.ci-discord .ci-icon { color: #7983f5; }
+.ci-github .ci-icon { color: var(--ink); }
+:root[data-theme="light"] .ci-discord .ci-icon { color: #5865f2; }
 
 .footer {
   display: flex;
