@@ -964,7 +964,13 @@
   });
 
   const fontsReady = document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+  // every deferred script has run by DOMContentLoaded (steins.js may set an opening gate)
+  const scriptsReady = document.readyState === 'complete' ? Promise.resolve()
+    : new Promise(r => { document.addEventListener('DOMContentLoaded', r, { once: true }); addEventListener('load', r, { once: true }); });
   fontsReady.then(async () => {
+    await scriptsReady;
+    // the Steins;Gate opening covers the page: let the bots start once it ends
+    if (window.openingGate) await window.openingGate;
     await atPace(MOVE_PACE, intro);
     if (skipped) return;
     started = true;

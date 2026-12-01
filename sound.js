@@ -116,10 +116,15 @@ window.SFX = (() => {
      To use your own track for a theme instead, put the file in
      assets/ and add it to MUSIC_FILES, e.g.
        nier: 'assets/music/nier.mp3'
+     A Steins;Gate file starts from 0:00 together with the
+     opening sequence, so a track whose intro matches the
+     opening's timing lines up with it.
      Only use music you have the rights to publish.
      ======================================================= */
   const MUSIC_FILES = { nier: '', steins: '' };
-  const MUSIC_VOLUME = 0.85;
+  // per-theme loudness (the Steins;Gate piece is a little quieter)
+  const MUSIC_VOLUME = { nier: 0.85, steins: 0.62 };
+  const FILE_VOLUME = theme => 0.5 * (MUSIC_VOLUME[theme] || 0.7);
 
   const midi = n => 440 * Math.pow(2, (n - 69) / 12);
   const currentTheme = () => document.documentElement.dataset.theme;
@@ -358,7 +363,7 @@ window.SFX = (() => {
 
   function startSong(theme) {
     if (MUSIC_FILES[theme]) {
-      const a = fileAudios[theme] || (fileAudios[theme] = Object.assign(new Audio(MUSIC_FILES[theme]), { loop: true, volume: 0.45 }));
+      const a = fileAudios[theme] || (fileAudios[theme] = Object.assign(new Audio(MUSIC_FILES[theme]), { loop: true, volume: FILE_VOLUME(theme) }));
       a.play().catch(() => {});
       playing = { theme, audio: a };
       return;
@@ -367,7 +372,7 @@ window.SFX = (() => {
     const g0 = makeGraph(song.reverb, song.echo);
     const now = ctx.currentTime;
     g0.bus.gain.setValueAtTime(0, now);
-    g0.bus.gain.linearRampToValueAtTime(MUSIC_VOLUME, now + 3);
+    g0.bus.gain.linearRampToValueAtTime(MUSIC_VOLUME[theme] || 0.7, now + 3);
     const p = { theme, g0, nextBar: now + 0.1, bar: 0, timer: 0 };
     const schedule = () => {
       while (p.nextBar < ctx.currentTime + 1.5) {
@@ -394,9 +399,11 @@ window.SFX = (() => {
   }
 
   // play the current theme's song exactly when: sound on + audio allowed + tab visible
+  // (and not while the opening's own score is playing)
+  let held = false;
   function syncMusic() {
     const theme = currentTheme();
-    const should = theme in SONGS && enabled && unlocked() && !document.hidden;
+    const should = theme in SONGS && enabled && unlocked() && !document.hidden && !held;
     if (playing && (!should || playing.theme !== theme)) stopSong();
     if (should && !playing) startSong(theme);
   }
@@ -404,14 +411,202 @@ window.SFX = (() => {
   document.addEventListener('theme-change', syncMusic);
   document.addEventListener('visibilitychange', syncMusic);
 
+  /* =======================================================
+     Score for the Steins;Gate-style opening (original)
+     -------------------------------------------------------
+     Written for this site and timed to the opening in
+     steins.js (seconds from its start):
+       0–1.1    black, silence
+       1.1      hard cut to white
+       1.1–2.05 ink stutters on the title (crackles)
+       2.05     the title holds (bell, low drone)
+       2.9–3.35 ink stutters again
+       3.35     construction lines (pen scratches)
+       3.75–5   blueprint floods in (ticks speeding up)
+       5–7      build-up (riser, kick, rising arpeggio)
+       7        ink burst (boom, crash, driving 150 bpm pulse)
+       9        gear shot (metal clanks, bells)
+       11.2     end, then the theme music fades back in
+     It plays at OPENING_VOLUME through its own bus so skipping
+     or muting can fade it out at once.
+     ======================================================= */
+  const OPENING_VOLUME = 0.5;
+  let op = null;          // { g0, longNoise }
+  let opTimer = 0;
+
+  function oNoise(g0, t, { dur = 0.05, vol = 0.05, freq = 3000, to = 0, q = 1, type = 'bandpass', verb = false, attack = 0 }) {
+    const s = ctx.createBufferSource();
+    s.buffer = op.longNoise;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.setValueAtTime(freq, t);
+    if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    f.Q.value = q;
+    const g = ctx.createGain();
+    if (attack) {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      g.gain.setValueAtTime(vol, t + attack);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    } else {
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    }
+    s.connect(f).connect(g).connect(g0.bus);
+    if (verb) g.connect(g0.reverb);
+    s.start(t, Math.random() * 0.5);
+    s.stop(t + dur + 0.05);
+  }
+
+  function oTone(g0, t, { freq = 220, to = 0, dur = 0.1, type = 'sine', vol = 0.05, verb = false }) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(g0.bus);
+    if (verb) g.connect(g0.reverb);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+
+  const kick = (g0, t, vol) => oTone(g0, t, { freq: 150, to: 42, dur: 0.32, vol });
+  // a metal clank: a few inharmonic partials with a short decay
+  const clank = (g0, t, vol) => [180, 467, 731, 1043, 1597].forEach((f, i) =>
+    oTone(g0, t, { freq: f * (0.98 + Math.random() * 0.04), dur: 0.7 - i * 0.1, type: i ? 'sine' : 'triangle', vol: vol / (1 + i * 0.6), verb: true }));
+
+  // every cue as [time, play(t)]; `t` is the cue's audio-clock time
+  function openingCues(g0) {
+    const cues = [];
+    const at = (time, fn) => cues.push([time, fn]);
+    // 1.1: the cut to white
+    at(1.1, t => { oNoise(g0, t, { dur: 0.28, vol: 0.1, freq: 2500, type: 'highpass', verb: true }); oTone(g0, t, { freq: 70, dur: 0.16, type: 'sawtooth', vol: 0.05 }); });
+    // ink stutters: a crackle on every frame change
+    const crackle = (time, vol) => at(time, t => {
+      oNoise(g0, t, { dur: 0.05, vol, freq: 700 + Math.random() * 4500, q: 1.4 });
+      oTone(g0, t, { freq: 90 + Math.random() * 300, dur: 0.03, type: 'square', vol: vol * 0.35 });
+    });
+    for (let k = 1; k < 8; k++) crackle(1.1 + k / 8, 0.055);
+    // 2.05: the title holds
+    at(2.05, t => {
+      bellNote(g0, midi(76), t, 0.08);
+      bellNote(g0, midi(83), t + 0.2, 0.05);
+      [52, 59].forEach(n => darkPad(g0, midi(n), t, 2.6, 0.02));
+      subBass(g0, midi(40), t, 2.6, 0.05);
+    });
+    for (let k = 0; k < 4; k++) crackle(2.9 + k / 8, 0.075);
+    at(2.9, t => oTone(g0, t, { freq: 62, dur: 0.4, type: 'sawtooth', vol: 0.04 }));
+    // 3.35: construction lines, a pen scratch each
+    [3.38, 3.48, 3.58].forEach(time => at(time, t => oNoise(g0, t, { dur: 0.17, vol: 0.05, freq: 1800, to: 6500, q: 3 })));
+    // 3.75–5: the blueprint floods in, ticks speeding up
+    for (let time = 3.75, gap = 0.12; time < 5; time += gap, gap = Math.max(0.035, gap * 0.9)) {
+      at(time, t => tick(g0, t, 0.045, 2600 + Math.random() * 2600));
+    }
+    // 5–7: build-up
+    at(5.0, t => oNoise(g0, t, { dur: 2.0, vol: 0.07, freq: 400, to: 7000, q: 0.8, attack: 1.9 }));
+    const up = [52, 55, 59, 64, 67, 71, 76, 79, 83, 88];
+    for (let s = 0; s < 10; s++) at(5.0 + s * 0.2, t => pluck(g0, midi(up[s]), t, 0.03));
+    for (let b = 0; b < 4; b++) at(5.0 + b * 0.4, t => kick(g0, t, 0.12));
+    for (let s = 0; s < 8; s++) at(6.6 + s * 0.05, t => oNoise(g0, t, { dur: 0.06, vol: 0.02 + s * 0.006, freq: 1800, q: 0.7 }));
+    // 7: the ink burst
+    at(7.0, t => {
+      oTone(g0, t, { freq: 62, to: 30, dur: 1.9, vol: 0.22 });
+      kick(g0, t, 0.22);
+      oNoise(g0, t, { dur: 2.2, vol: 0.08, freq: 3500, type: 'highpass', verb: true });
+      [40, 47, 52, 55].forEach(n => darkPad(g0, midi(n), t, 1.9, 0.026));
+    });
+    // 7–9: driving pulse at 150 bpm
+    for (let b = 1; b < 5; b++) at(7.0 + b * 0.4, t => kick(g0, t, 0.15));
+    for (let s = 0; s < 10; s++) {
+      at(7.0 + s * 0.2, t => pluck(g0, midi(s % 4 === 3 ? 47 : 40), t, 0.05));
+      if (s % 2) at(7.0 + s * 0.2, t => oNoise(g0, t, { dur: 0.03, vol: 0.025, freq: 8500, type: 'highpass' }));
+    }
+    // 9: the gear shot
+    at(9.0, t => {
+      kick(g0, t, 0.2);
+      clank(g0, t, 0.07);
+      oNoise(g0, t, { dur: 1.4, vol: 0.05, freq: 4000, type: 'highpass', verb: true });
+      [48, 52, 55, 59].forEach(n => darkPad(g0, midi(n), t, 2.2, 0.02));
+      subBass(g0, midi(36), t, 2.2, 0.05);
+    });
+    [9.6, 10.2, 10.8].forEach(time => at(time, t => clank(g0, t, 0.04)));
+    for (let s = 1; s < 11; s++) at(9.0 + s * 0.2, t => tick(g0, t, s % 2 ? 0.03 : 0.045, s % 2 ? 4200 : 2400));
+    [[9.0, 76], [9.8, 79], [10.6, 83]].forEach(([time, n]) => at(time, t => bellNote(g0, midi(n), t, 0.06)));
+    // 11.2: the end
+    at(11.2, t => { bellNote(g0, midi(88), t, 0.045); [52, 59, 64].forEach(n => darkPad(g0, midi(n), t, 1.2, 0.016)); });
+    return cues;
+  }
+
+  // start the opening's sound `offset` seconds into the sequence
+  function openingStart(offset) {
+    if (!enabled || !ensure() || !unlocked()) return false;
+    openingStop(0.05);
+    const theme = currentTheme();
+    held = true;
+    if (playing) stopSong();
+    if (MUSIC_FILES[theme]) {
+      // a track of your own: start it with the opening, in sync
+      held = false;
+      startSong(theme);
+      if (playing && playing.audio) { try { playing.audio.currentTime = offset; } catch (e) { /* not seekable yet */ } }
+      return true;
+    }
+    const g0 = makeGraph(2.6, 0.375);
+    g0.bus.gain.value = OPENING_VOLUME;
+    const len = ctx.sampleRate * 2.5;
+    const longNoise = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = longNoise.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    op = { g0, longNoise };
+    const start = ctx.currentTime - offset + 0.03;
+    // schedule a little ahead of the audio clock, so a skipped opening leaves nothing queued
+    const pending = openingCues(g0).filter(([time]) => time >= offset).sort((a, b) => a[0] - b[0]);
+    const pump = () => {
+      if (!op || op.g0 !== g0) return;
+      while (pending.length && start + pending[0][0] < ctx.currentTime + 0.4) {
+        const [time, fn] = pending.shift();
+        fn(Math.max(ctx.currentTime, start + time));
+      }
+      if (!pending.length) clearInterval(opTimer);
+    };
+    pump();
+    opTimer = setInterval(pump, 100);
+    return true;
+  }
+
+  // fade the opening's sound out and hand back to the theme music
+  function openingStop(fade = 1.2) {
+    clearInterval(opTimer);
+    if (op) {
+      const bus = op.g0.bus;
+      const now = ctx.currentTime;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setValueAtTime(bus.gain.value, now);
+      bus.gain.linearRampToValueAtTime(0, now + fade);
+      setTimeout(() => bus.disconnect(), fade * 1000 + 3000);
+      op = null;
+    }
+    if (held) { held = false; syncMusic(); }
+  }
+  document.addEventListener('sound-change', () => { if (!enabled && op) openingStop(0.2); });
+
   return {
     get enabled() { return enabled; },
     // true while sound is on but the browser is still waiting for a click/tap
     get waiting() { return enabled && !unlocked(); },
     // true right after the click that started audio (so that click isn't also read as "mute")
     get justStarted() { return performance.now() - unlockedAt < 400; },
-    // true while the NieR theme music is playing
+    // the theme whose music is playing, or false
     get musicPlaying() { return playing ? playing.theme : false; },
+    // true while the Steins;Gate opening's own score is playing
+    get openingPlaying() { return !!op; },
+
+    // Steins;Gate opening: start its score `offset` seconds in; stop (fade) it
+    opening(offset = 0) { return openingStart(offset); },
+    openingEnd(fade) { openingStop(fade); },
 
     set(on) {
       enabled = !!on;

@@ -1,14 +1,30 @@
 /* =========================================================
    Steins;Gate-style theme: the world behind the page and the
    opening sequence.
-   - Gears in thin ink lines turning slowly, one gear ring in
-     a green → teal → gold → rust gradient, a clock ring with
-     moving hands, and debris drifting up through empty space.
-   - An opening when the page loads in this theme (once per
-     visit) and whenever you switch to it: white flash, gears
-     spin up, a clock hand sweeps, nixie digits flicker and
-     settle, glitch slices, then it fades into the site.
-     Click or press any key to skip. Off for reduced motion.
+   - Behind the page: heavy silhouette gears with square teeth
+     and window cut-outs that really mesh (each pair turns in
+     opposite directions at speeds set by their tooth counts),
+     a grey ring gear with a ticking clock hand, and debris
+     drifting up through empty space.
+   - The opening, drawn on a canvas and timed like the anime-
+     style opening it is modelled on (seconds):
+       0–1.1    black
+       1.1–2.05 hard cut to white, the title stutters in as ink
+                splatters, jumping between frames
+       2.05–2.9 the title holds, clean
+       2.9–3.35 ink stutter again
+       3.35     construction lines cut through the title
+       3.75–5   a blueprint of circles, gears, hourglass marks
+                and rulers floods in from the bottom left
+       5–6.2    the blueprint holds and jitters
+       6.2–7    a grey ink stain spreads from the middle
+       7–9      ink burst: zoom blur, dark core, indigo tint
+       9–11.2   black gears turn in front of a white light
+       11.2     fades into the site
+     It plays when the page opens in this theme (once per
+     visit) and whenever you switch to it. Skip with the button,
+     Esc or any key. With sound on, sound.js plays a score
+     written for it. Off for reduced motion.
    Everything here is only visible in the Steins;Gate theme.
    ========================================================= */
 (() => {
@@ -17,20 +33,100 @@
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const NS = 'http://www.w3.org/2000/svg';
-  const READING = '1.048596';
+  const TAU = Math.PI * 2;
   const isSteins = () => root.dataset.theme === 'steins';
   const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const ease = v => 1 - Math.pow(1 - clamp01(v), 3);
 
-  /* ---------- gear geometry ---------- */
-  // outline of a gear: `teeth` trapezoid teeth between radii rIn and rOut
-  function gearPath(teeth, rOut, rIn) {
-    const step = (Math.PI * 2) / teeth;
-    const pts = [];
+  // small seeded random generator, so a "frame" of a stutter looks the same while it lasts
+  function seeded(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ---------- gear geometry (shared by the SVG gears and the canvas) ---------- */
+  // pitch radius for `teeth` teeth of size `m` (gears with the same m mesh)
+  const pitch = (teeth, m) => (teeth * m) / 2;
+
+  const polar = (a, r) => `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`;
+  function circleD(r, seg = 48) {
+    let d = '';
+    for (let i = 0; i < seg; i++) d += (i ? 'L' : 'M') + polar((i / seg) * TAU, r);
+    return d + 'Z';
+  }
+  function bandD(a1, a2, r1, r2, seg = 10) {
+    let d = '';
+    for (let i = 0; i <= seg; i++) d += (i ? 'L' : 'M') + polar(a1 + ((a2 - a1) * i) / seg, r2);
+    for (let i = seg; i >= 0; i--) d += 'L' + polar(a1 + ((a2 - a1) * i) / seg, r1);
+    return d + 'Z';
+  }
+
+  /**
+   * A chunky gear path centred on 0,0 with its first tooth at angle 0.
+   * style 'spokes': window-shaped holes between spokes, a hub and an axle hole.
+   * style 'ring':   a big open centre and a rim with rectangular slots.
+   * Fill it with the evenodd rule so the holes stay open.
+   */
+  function gearD({ teeth, m, style = 'spokes', spokes = 6, slots = 12 }) {
+    const rp = pitch(teeth, m);
+    const rTip = rp + m * 0.55;
+    const rRoot = rp - m * 0.62;
+    const step = TAU / teeth;
+    let d = '';
     for (let i = 0; i < teeth; i++) {
       const a = i * step;
-      pts.push([a - step * 0.26, rIn], [a - step * 0.16, rOut], [a + step * 0.16, rOut], [a + step * 0.26, rIn]);
+      const pts = [[a - step * 0.5, rRoot], [a - step * 0.25, rRoot], [a - step * 0.19, rTip], [a + step * 0.19, rTip], [a + step * 0.25, rRoot]];
+      pts.forEach(([pa, pr], k) => { d += (i === 0 && k === 0 ? 'M' : 'L') + polar(pa, pr); });
     }
-    return 'M' + pts.map(([a, r]) => `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`).join('L') + 'Z';
+    d += 'Z';
+    if (style === 'ring') {
+      const rIn = rRoot * 0.72;
+      d += circleD(rIn, 64);
+      const s = TAU / slots;
+      for (let i = 0; i < slots; i++) d += bandD(i * s + s * 0.18, (i + 1) * s - s * 0.18, rIn + m * 0.45, rRoot - m * 0.45, 6);
+    } else {
+      const rim = rRoot - Math.max(m * 0.9, rRoot * 0.14);
+      const hub = Math.max(rRoot * 0.24, m * 1.2);
+      const s = TAU / spokes;
+      const spoke = Math.min(0.42, (m * 1.1) / rim + 0.12);
+      for (let i = 0; i < spokes; i++) d += bandD(i * s + spoke / 2, (i + 1) * s - spoke / 2, hub, rim, 12);
+      d += circleD(Math.max(hub * 0.32, 3), 24);
+    }
+    return d;
+  }
+
+  /**
+   * Lay out meshing gears. Each entry: { teeth, from: index of the gear it
+   * meshes with, angle: direction from that gear, in degrees }. The first one
+   * gets x, y, a (starting angle, rad) and w (speed, rad/s).
+   * Returns every gear with its centre, its pitch radius and a(t) = a + w·t.
+   */
+  function train(m, first, rest) {
+    const gears = [{ ...first, r: pitch(first.teeth, m) }];
+    rest.forEach(spec => {
+      const p = gears[spec.from || gears.length - 1];
+      const phi = (spec.angle * Math.PI) / 180;
+      const r = pitch(spec.teeth, m);
+      const dist = p.r + r + m * 0.12;
+      const k = p.teeth / spec.teeth;
+      gears.push({
+        ...spec,
+        r,
+        x: p.x + Math.cos(phi) * dist,
+        y: p.y + Math.sin(phi) * dist,
+        // a tooth of the parent sits on the line of centres when the child shows a gap there
+        a: phi + Math.PI + Math.PI / spec.teeth + phi * k - p.a * k,
+        w: -p.w * k,
+      });
+    });
+    return gears;
   }
 
   function el(tag, attrs = {}, parent) {
@@ -40,47 +136,35 @@
     return n;
   }
 
-  // one gear (with hub and spokes) as an <svg> of the given size
-  function gear({ size, teeth, stroke = 'rgba(35,34,43,.32)', width = 1.4, spokes = 5, gradient = false }) {
-    const r = size / 2;
-    const svg = el('svg', { viewBox: `${-r} ${-r} ${size} ${size}`, width: size, height: size });
-    let paint = stroke;
-    if (gradient) {
-      const id = 'sg-grad-' + Math.random().toString(36).slice(2, 7);
-      const g = el('linearGradient', { id, x1: '0', y1: '0', x2: '1', y2: '1' }, el('defs', {}, svg));
-      [['0', '#4f9a7a'], ['.35', '#3d8a86'], ['.65', '#c9a24a'], ['1', '#b3402c']].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, g));
-      paint = `url(#${id})`;
-    }
-    const grp = el('g', { class: 'sg-spin', fill: 'none', stroke: paint, 'stroke-width': width }, svg);
-    el('path', { d: gearPath(teeth, r * 0.98, r * 0.86) }, grp);
-    el('circle', { r: r * 0.7 }, grp);
-    el('circle', { r: r * 0.16 }, grp);
-    for (let i = 0; i < spokes; i++) {
-      const a = (i / spokes) * Math.PI * 2;
-      el('line', { x1: Math.cos(a) * r * 0.16, y1: Math.sin(a) * r * 0.16, x2: Math.cos(a) * r * 0.7, y2: Math.sin(a) * r * 0.7 }, grp);
-    }
+  // one turning gear as an <svg>, centred on (x, y) inside its anchor
+  function svgGear(g, m, { fill, cls = '' }) {
+    const R = Math.ceil(pitch(g.teeth, m) + m);
+    const svg = el('svg', { viewBox: `${-R} ${-R} ${R * 2} ${R * 2}`, width: R * 2, height: R * 2, class: 'sg-gear ' + cls });
+    el('path', { d: gearD({ teeth: g.teeth, m, style: g.style, spokes: g.spokes, slots: g.slots }), fill, 'fill-rule': 'evenodd' }, svg);
+    const deg = (g.a * 180) / Math.PI;
+    const secs = TAU / Math.abs(g.w);
+    svg.style.cssText = `left:${(g.x - R).toFixed(1)}px;top:${(g.y - R).toFixed(1)}px;--a0:${deg.toFixed(2)}deg;--turn:${g.w < 0 ? -360 : 360}deg;--dur:${secs.toFixed(1)}s`;
     return svg;
   }
 
-  // clock ring with 60 ticks and two hands
-  function clock(size, { handDur = 60, minuteDur = 600 } = {}) {
-    const r = size / 2;
-    const svg = el('svg', { viewBox: `${-r} ${-r} ${size} ${size}`, width: size, height: size });
-    const g = el('g', { fill: 'none', stroke: 'rgba(35,34,43,.35)', 'stroke-width': 1 }, svg);
-    el('circle', { r: r * 0.98 }, g);
-    el('circle', { r: r * 0.9 }, g);
-    for (let i = 0; i < 60; i++) {
-      const a = (i / 60) * Math.PI * 2;
-      const r1 = i % 5 ? r * 0.86 : r * 0.8;
-      el('line', { x1: Math.cos(a) * r1, y1: Math.sin(a) * r1, x2: Math.cos(a) * r * 0.9, y2: Math.sin(a) * r * 0.9 }, g);
+  // the grey ring gear with a clock inside: second hand ticks, minute hand creeps
+  function clockGear(size) {
+    const m = size / 26;
+    const R = size / 2;
+    const svg = el('svg', { viewBox: `${-R} ${-R} ${size} ${size}`, width: size, height: size, class: 'sg-clock' });
+    const ring = el('g', { class: 'sg-turn', style: '--dur:300s;--turn:360deg;--a0:0deg' }, svg);
+    el('path', { d: gearD({ teeth: 24, m, style: 'ring', slots: 10 }), fill: 'rgba(70,68,86,.16)', 'fill-rule': 'evenodd' }, ring);
+    const face = el('g', { fill: 'none', stroke: 'rgba(35,34,43,.3)', 'stroke-width': 1 }, svg);
+    const rFace = R * 0.6;
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU;
+      el('line', { x1: Math.cos(a) * rFace * 0.86, y1: Math.sin(a) * rFace * 0.86, x2: Math.cos(a) * rFace, y2: Math.sin(a) * rFace }, face);
     }
-    const minute = el('g', { class: 'sg-spin', style: `--dur:${minuteDur}s` }, svg);
-    el('line', { x1: 0, y1: 0, x2: 0, y2: -r * 0.6, stroke: 'rgba(35,34,43,.55)', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, minute);
-    el('circle', { r: r * 0.62, fill: 'none', stroke: 'transparent' }, minute); // keeps the rotation centred
-    const second = el('g', { class: 'sg-spin', style: `--dur:${handDur}s` }, svg);
-    el('line', { x1: 0, y1: r * 0.12, x2: 0, y2: -r * 0.78, stroke: 'rgba(154,54,38,.7)', 'stroke-width': 1.2 }, second);
-    el('circle', { r: r * 0.8, fill: 'none', stroke: 'transparent' }, second);
-    el('circle', { r: 3, fill: 'rgba(35,34,43,.6)' }, svg);
+    const minute = el('g', { class: 'sg-turn', style: '--dur:3600s;--turn:360deg;--a0:40deg' }, svg);
+    el('rect', { x: -2, y: -rFace * 0.78, width: 4, height: rFace * 0.86, fill: 'rgba(35,34,43,.45)' }, minute);
+    const second = el('g', { class: 'sg-turn sg-tick', style: '--dur:60s;--turn:360deg;--a0:0deg' }, svg);
+    el('line', { x1: 0, y1: rFace * 0.15, x2: 0, y2: -rFace * 0.95, stroke: 'rgba(154,54,38,.65)', 'stroke-width': 1.4 }, second);
+    el('circle', { r: 3.5, fill: 'rgba(35,34,43,.55)' }, svg);
     return svg;
   }
 
@@ -89,23 +173,31 @@
     const world = document.createElement('div');
     world.className = 'sg-world';
     world.setAttribute('aria-hidden', 'true');
-    const place = (node, css) => { Object.assign(node.style, css); world.appendChild(node); return node; };
-    const spin = (node, dur, reverse) => {
-      node.querySelectorAll('.sg-spin').forEach(g => {
-        if (!g.style.getPropertyValue('--dur')) g.style.setProperty('--dur', `${dur}s`);
-        if (reverse) g.style.setProperty('--dir', 'reverse');
-      });
-      return node;
-    };
-    // large gears in ink lines
-    place(spin(gear({ size: 620, teeth: 42, spokes: 6 }), 220), { right: '-170px', top: '-150px' });
-    place(spin(gear({ size: 300, teeth: 24, spokes: 5 }), 120, true), { right: '330px', top: '250px', opacity: '.8' });
-    place(spin(gear({ size: 460, teeth: 34, spokes: 6 }), 260, true), { left: '-190px', bottom: '-170px' });
-    // the coloured gear ring
-    place(spin(gear({ size: 380, teeth: 30, spokes: 0, gradient: true, width: 3 }), 160), { left: '28%', bottom: '-210px', opacity: '.55' });
-    place(spin(gear({ size: 150, teeth: 14, spokes: 4, gradient: true, width: 2 }), 70, true), { left: '6%', top: '22%', opacity: '.45' });
-    // clock ring
-    place(clock(260), { left: '44%', top: '-90px', opacity: '.7' });
+    const anchor = cls => { const a = document.createElement('div'); a.className = 'sg-anchor ' + cls; world.appendChild(a); return a; };
+    const INK = 'rgba(28,27,36,.11)';
+    const GREY = 'rgba(70,68,86,.08)';
+
+    // top right: a big gear mostly off-screen driving two smaller ones
+    const m1 = 17;
+    const tr = anchor('tr');
+    train(m1, { teeth: 36, x: -120, y: -70, a: 0, w: 0.028, spokes: 8 }, [
+      { teeth: 16, angle: 148, spokes: 5 },
+      { teeth: 22, angle: 92, spokes: 6, grey: true },
+    ]).forEach(g => tr.appendChild(svgGear(g, m1, { fill: g.grey ? GREY : INK })));
+
+    // bottom left
+    const m2 = 15;
+    const bl = anchor('bl');
+    train(m2, { teeth: 30, x: 70, y: 60, a: 0.2, w: -0.034, spokes: 6 }, [
+      { teeth: 12, angle: -52, spokes: 4 },
+      { teeth: 18, angle: -10, spokes: 5, grey: true },
+    ]).forEach(g => bl.appendChild(svgGear(g, m2, { fill: g.grey ? GREY : INK })));
+
+    // the grey ring gear with the clock
+    const clock = clockGear(300);
+    clock.style.cssText = 'left:6%;top:16%';
+    world.appendChild(clock);
+
     // debris drifting upwards
     for (let i = 0; i < 14; i++) {
       const d = document.createElement('i');
@@ -117,71 +209,558 @@
     document.body.insertBefore(world, document.body.firstChild);
   }
 
-  /* ---------- the opening ---------- */
+  /* =========================================================
+     The opening
+     ========================================================= */
+  const T_END = 11.2;
+  const PAPER = '#f7f6f2';
+  const INK = '#16151d';
+  const NAVY = '#26245a';
   let opening = null;
+
   function playOpening() {
     if (reduce || opening) return;
     const o = document.createElement('div');
     o.className = 'sg-opening';
-    o.setAttribute('aria-hidden', 'true');
-    const total = 3.0;
-    o.style.setProperty('--op-out', `${total}s`);
-    o.innerHTML = `
-      <div class="op-flash"></div>
-      <div class="op-center">
-        <span class="op-label">worldline</span>
-        <div class="op-digits">${[...READING].map(c => `<span class="nixie${c === '.' ? ' nixie-dot' : ''}">${c}</span>`).join('')}</div>
-        <span class="op-label">divergence</span>
-      </div>
-      <span class="op-skip">click to skip</span>`;
-    // gears + sweeping clock hand behind the digits
-    const big = gear({ size: 1000, teeth: 60, spokes: 8, stroke: 'rgba(35,34,43,.28)', width: 1.6 });
-    big.classList.add('op-gears');
-    big.querySelector('.sg-spin').classList.replace('sg-spin', 'g1');
-    const ring = gear({ size: 640, teeth: 40, spokes: 0, gradient: true, width: 4 });
-    ring.classList.add('op-gears');
-    ring.style.width = ring.style.height = 'min(70vmin, 640px)';
-    ring.querySelector('.sg-spin').classList.replace('sg-spin', 'g2');
-    const hand = el('svg', { viewBox: '-500 -500 1000 1000', class: 'op-gears' });
-    el('line', { class: 'op-hand', x1: 0, y1: 60, x2: 0, y2: -430, stroke: 'rgba(154,54,38,.8)', 'stroke-width': 3, 'stroke-linecap': 'round' }, hand);
-    o.prepend(big, ring, hand);
+    o.innerHTML = `<canvas aria-hidden="true"></canvas>
+      <span class="op-hint" aria-hidden="true" hidden>click anywhere for sound</span>
+      <button type="button" class="op-skip">Skip <span aria-hidden="true">›</span></button>`;
+    const cv = o.querySelector('canvas');
+    const c = cv.getContext('2d');
+    const hint = o.querySelector('.op-hint');
     document.body.appendChild(o);
     opening = o;
-    if (window.SFX && window.SFX.glitch) window.SFX.glitch();
 
-    // digits flicker, then settle one by one
-    const tubes = [...o.querySelectorAll('.op-digits .nixie')];
-    const t0 = performance.now();
-    const flick = setInterval(() => {
-      const t = performance.now() - t0;
-      tubes.forEach((tube, i) => {
-        if (READING[i] === '.') return;
-        tube.textContent = t < 900 + i * 170 ? String(Math.floor(Math.random() * 10)) : READING[i];
+    const titleText = (document.querySelector('.logo-name')?.textContent || 'Malik AlDahleh').replace(/\s+/g, ' ').trim();
+    let W = 0, H = 0, dpr = 1, small = false;
+    let title = null, prims = [], stain = [], streaks = [], shot = null, snap = null;
+
+    /* ----- building blocks, rebuilt when the window size changes ----- */
+    function setup() {
+      W = innerWidth; H = innerHeight;
+      small = W < 700;
+      dpr = Math.min(devicePixelRatio || 1, small ? 1.5 : 1.25);
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      title = buildTitle();
+      prims = buildBlueprint();
+      stain = buildStain();
+      streaks = buildStreaks();
+      shot = buildGearShot();
+      snap = null;
+    }
+
+    // the name set in a serif, one capital in an ink block, a long rule underneath
+    function buildTitle() {
+      const fs = Math.round(Math.min(W * (small ? 0.1 : 0.072), 92));
+      const font = `500 ${fs}px "Times New Roman", Times, Georgia, serif`;
+      const t = document.createElement('canvas');
+      const tc = t.getContext('2d');
+      tc.font = font;
+      const space = titleText.indexOf(' ');
+      const pre = space > 0 ? titleText.slice(0, space + 1) : '';
+      const mark = space > 0 ? titleText[space + 1] : titleText[0];
+      const post = space > 0 ? titleText.slice(space + 2) : titleText.slice(1);
+      const wPre = tc.measureText(pre).width, wMark = tc.measureText(mark).width, wPost = tc.measureText(post).width;
+      const pad = fs * 0.5;
+      const w = wPre + wMark + wPost + fs * 0.1 + pad * 2;
+      const h = fs * 1.75;
+      t.width = Math.ceil(w * dpr);
+      t.height = Math.ceil(h * dpr);
+      tc.scale(dpr, dpr);
+      tc.font = font;
+      tc.textBaseline = 'alphabetic';
+      const base = pad + fs * 0.82;
+      let x = pad;
+      tc.fillStyle = INK;
+      tc.fillText(pre, x, base);
+      x += wPre;
+      tc.fillRect(x - fs * 0.02, base - fs * 0.8, wMark + fs * 0.08, fs * 0.98);
+      tc.fillStyle = PAPER;
+      tc.fillText(mark, x + fs * 0.02, base);
+      x += wMark + fs * 0.1;
+      tc.fillStyle = INK;
+      tc.fillText(post, x, base);
+      // the long rule and a small caption above the end, like a subtitle
+      tc.fillRect(pad * 0.4, base + fs * 0.2, w - pad * 0.8, Math.max(1, fs / 42));
+      tc.font = `500 ${Math.max(8, fs * 0.13)}px "JetBrains Mono", ui-monospace, monospace`;
+      tc.textAlign = 'right';
+      tc.fillText('P O R T F O L I O', w - pad * 0.5, base - fs * 0.78);
+      return { cv: t, w, h, fs, x: W / 2 - w / 2, y: H * 0.48 - h / 2 };
+    }
+
+    // irregular ink blot with a few droplets
+    function blot(ctx, x, y, r, rng, color) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const k = 7 + Math.floor(rng() * 6);
+      const pts = [];
+      for (let i = 0; i < k; i++) {
+        const a = (i / k) * TAU + rng() * 0.4;
+        const rr = r * (0.45 + rng() * 0.75);
+        pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * (0.6 + rng() * 0.6)]);
+      }
+      ctx.moveTo((pts[0][0] + pts[k - 1][0]) / 2, (pts[0][1] + pts[k - 1][1]) / 2);
+      for (let i = 0; i < k; i++) {
+        const n = pts[(i + 1) % k];
+        ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + n[0]) / 2, (pts[i][1] + n[1]) / 2);
+      }
+      ctx.fill();
+      const drops = Math.floor(rng() * 4);
+      for (let i = 0; i < drops; i++) {
+        ctx.beginPath();
+        ctx.arc(x + (rng() - 0.5) * r * 3.4, y + (rng() - 0.5) * r * 2.4, r * (0.06 + rng() * 0.16), 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // the title torn into horizontal strips that slide sideways, blotted and eaten away
+    function glitchTitle(cx, cy, amount, rng, alpha = 1) {
+      const { cv: t, w, h, fs } = title;
+      c.globalAlpha = alpha;
+      let y = 0;
+      while (y < h) {
+        const sh = Math.min(h - y, 2 + rng() * (4 + 10 * amount));
+        if (rng() > 0.16 * amount) {
+          const dx = (rng() - 0.5) * 70 * amount * (rng() < 0.12 ? 2.5 : 1);
+          c.drawImage(t, 0, y * dpr, t.width, sh * dpr, cx - w / 2 + dx, cy - h / 2 + y, w, sh);
+        }
+        y += sh;
+      }
+      const n = amount > 0 ? Math.round(6 + 26 * amount) : 0;
+      for (let i = 0; i < n; i++) {
+        blot(c, cx - w / 2 + w * (0.04 + rng() * 0.92), cy - h / 2 + h * (0.25 + rng() * 0.55), fs * (0.04 + rng() * 0.2 * amount), rng, rng() < 0.35 ? NAVY : INK);
+      }
+      const holes = Math.round(9 * amount);
+      for (let i = 0; i < holes; i++) {
+        blot(c, cx - w / 2 + w * rng(), cy - h / 2 + h * (0.3 + rng() * 0.4), fs * (0.05 + rng() * 0.12), rng, PAPER);
+      }
+      c.globalAlpha = 1;
+    }
+
+    function splatters(rng, n, yMax) {
+      for (let i = 0; i < n; i++) {
+        blot(c, W * (0.05 + rng() * 0.9), H * (0.04 + rng() * yMax), Math.min(W, H) * (0.006 + rng() * 0.022), rng, rng() < 0.4 ? NAVY : INK);
+      }
+    }
+
+    // the drafting-table blueprint: circles, gears, hourglass marks, rulers, lines
+    function buildBlueprint() {
+      const rng = seeded(1048596);
+      const list = [];
+      const count = Math.round(Math.max(110, Math.min(260, (W * H) / 3800)));
+      const S = Math.min(W, H);
+      for (let i = 0; i < count; i++) {
+        const x = rng() * W, y = rng() * H;
+        const r = S * (0.012 + rng() * 0.07);
+        const roll = rng();
+        let p;
+        if (roll < 0.28) p = { type: 'circle', x, y, r, inner: rng() < 0.55, dot: rng() < 0.35 };
+        else if (roll < 0.38) p = { type: 'glass', x, y, r: S * (0.014 + rng() * 0.018), rot: rng() * TAU, spin: (rng() - 0.5) * 3 };
+        else if (roll < 0.47) {
+          const teeth = 8 + Math.floor(rng() * 14);
+          p = { type: 'gear', x, y, path: new Path2D(gearD({ teeth, m: (S * (0.03 + rng() * 0.05)) / teeth * 2, spokes: 4 + Math.floor(rng() * 3) })), rot: rng() * TAU, spin: (rng() - 0.5) * 1.2 };
+        } else if (roll < 0.55) p = { type: 'diamond', x, y, s: S * (0.008 + rng() * 0.03) };
+        else if (roll < 0.62) p = { type: 'tri', x, y, s: S * (0.015 + rng() * 0.035) };
+        else if (roll < 0.69) p = { type: 'rect', x, y, w: S * (0.02 + rng() * 0.12), h: S * (0.01 + rng() * 0.06) };
+        else if (roll < 0.76) p = { type: 'arc', x, y, r: S * (0.1 + rng() * 0.45), a0: rng() * TAU, a1: 0.4 + rng() * 1.6 };
+        else if (roll < 0.82) {
+          const horiz = rng() < 0.5, len = S * (0.08 + rng() * 0.3);
+          p = { type: 'ruler', x1: x, y1: y, x2: horiz ? x + len : x, y2: horiz ? y : y + len };
+        } else if (roll < 0.95) {
+          const a = [0, Math.PI / 2, Math.PI / 4, -Math.PI / 4, rng() * TAU][Math.floor(rng() * 5)];
+          const len = S * (0.1 + rng() * 0.9);
+          p = { type: 'line', x1: x, y1: y, x2: x + Math.cos(a) * len, y2: y + Math.sin(a) * len, wide: rng() < 0.15 };
+        } else p = { type: 'dot', x, y, r: S * (0.002 + rng() * 0.006) };
+        // appears in a sweep from the bottom left, with a little randomness
+        p.t = 3.72 + 1.15 * clamp01((x / W) * 0.55 + (1 - y / H) * 0.45 + (rng() - 0.5) * 0.25);
+        p.navy = rng() < 0.18;
+        list.push(p);
+      }
+      return list.sort((a, b) => a.t - b.t);
+    }
+
+    function drawPrim(p, prog, T) {
+      c.strokeStyle = c.fillStyle = p.navy ? NAVY : INK;
+      c.lineWidth = 1.35;
+      c.globalAlpha = 0.9;
+      c.beginPath();
+      switch (p.type) {
+        case 'circle':
+          c.arc(p.x, p.y, p.r, -Math.PI / 2, -Math.PI / 2 + TAU * prog);
+          c.stroke();
+          if (prog >= 1 && p.inner) { c.beginPath(); c.arc(p.x, p.y, p.r * 0.62, 0, TAU); c.stroke(); }
+          if (prog >= 1 && p.dot) { c.beginPath(); c.arc(p.x, p.y, Math.max(1.5, p.r * 0.1), 0, TAU); c.fill(); }
+          break;
+        case 'glass': {
+          c.arc(p.x, p.y, p.r, 0, TAU * prog);
+          c.lineWidth = 1.6;
+          c.stroke();
+          if (prog < 0.5) break;
+          const a = p.rot + p.spin * T, s = p.r * 0.62;
+          c.save();
+          c.translate(p.x, p.y);
+          c.rotate(a);
+          c.beginPath();
+          c.moveTo(-s * 0.55, -s); c.lineTo(s * 0.55, -s); c.lineTo(-s * 0.55, s); c.lineTo(s * 0.55, s); c.closePath();
+          c.fill();
+          c.restore();
+          break;
+        }
+        case 'gear':
+          c.save();
+          c.translate(p.x, p.y);
+          c.rotate(p.rot + p.spin * T);
+          c.globalAlpha = 0.85 * prog;
+          c.stroke(p.path);
+          c.restore();
+          break;
+        case 'diamond':
+          c.globalAlpha = 0.85 * prog;
+          c.moveTo(p.x, p.y - p.s); c.lineTo(p.x + p.s, p.y); c.lineTo(p.x, p.y + p.s); c.lineTo(p.x - p.s, p.y); c.closePath();
+          c.stroke();
+          break;
+        case 'tri':
+          c.globalAlpha = 0.85 * prog;
+          c.moveTo(p.x, p.y - p.s); c.lineTo(p.x + p.s * 0.8, p.y + p.s * 0.6); c.lineTo(p.x - p.s * 0.8, p.y + p.s * 0.6); c.closePath();
+          c.stroke();
+          c.beginPath();
+          c.arc(p.x, p.y - p.s, p.s * 1.25, Math.PI * 0.32, Math.PI * 0.68);
+          c.stroke();
+          break;
+        case 'rect':
+          c.globalAlpha = 0.85 * prog;
+          c.strokeRect(p.x, p.y, p.w, p.h);
+          break;
+        case 'arc':
+          c.arc(p.x, p.y, p.r, p.a0, p.a0 + p.a1 * prog);
+          c.stroke();
+          break;
+        case 'ruler': {
+          const ex = p.x1 + (p.x2 - p.x1) * prog, ey = p.y1 + (p.y2 - p.y1) * prog;
+          c.moveTo(p.x1, p.y1); c.lineTo(ex, ey);
+          const len = Math.hypot(ex - p.x1, ey - p.y1), nx = -(p.y2 - p.y1), ny = p.x2 - p.x1, nl = Math.hypot(nx, ny) || 1;
+          for (let d = 0; d < len; d += 7) {
+            const k = d / (Math.hypot(p.x2 - p.x1, p.y2 - p.y1) || 1);
+            const tx = p.x1 + (p.x2 - p.x1) * k, ty = p.y1 + (p.y2 - p.y1) * k, tl = (d / 7) % 5 === 0 ? 7 : 3.5;
+            c.moveTo(tx, ty); c.lineTo(tx + (nx / nl) * tl, ty + (ny / nl) * tl);
+          }
+          c.stroke();
+          break;
+        }
+        case 'line':
+          c.lineWidth = p.wide ? 2.4 : 1;
+          c.moveTo(p.x1, p.y1);
+          c.lineTo(p.x1 + (p.x2 - p.x1) * prog, p.y1 + (p.y2 - p.y1) * prog);
+          c.stroke();
+          break;
+        case 'dot':
+          c.globalAlpha = 0.85 * prog;
+          c.arc(p.x, p.y, p.r, 0, TAU);
+          c.fill();
+          break;
+      }
+      c.globalAlpha = 1;
+    }
+
+    function drawBlueprint(T) {
+      for (const p of prims) {
+        if (T < p.t) break;
+        drawPrim(p, ease((T - p.t) / 0.2), T);
+      }
+    }
+
+    // the three construction lines that cut through the title
+    function drawConstruction(T) {
+      const { w, h, x, y } = title;
+      const lines = [
+        [3.36, x - W * 0.4, y + h * 0.78, x + w * 1.05, y + h * 0.78],
+        [3.44, x + w * 0.74, y - H * 0.12, x + w * 0.74, y + h + H * 0.16],
+        [3.52, x + w * 0.5, y - H * 0.1, x + w * 0.98, y + h + H * 0.12],
+        [3.6, x + w * 0.12, y + h * 0.4, x + w * 0.12, y + h + H * 0.2],
+      ];
+      c.strokeStyle = INK;
+      c.lineWidth = 1;
+      for (const [t0, x1, y1, x2, y2] of lines) {
+        const k = ease((T - t0) / 0.18);
+        if (k <= 0) continue;
+        c.beginPath();
+        c.moveTo(x1, y1);
+        c.lineTo(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k);
+        c.stroke();
+      }
+    }
+
+    // grey smoke spreading from the middle
+    function buildStain() {
+      const rng = seeded(571024);
+      return Array.from({ length: small ? 26 : 40 }, () => {
+        const a = rng() * TAU, d = Math.pow(rng(), 1.6);
+        return { a, d, r: 0.05 + rng() * 0.12, v: 0.4 + rng() * 0.8 };
       });
-      if (window.SFX && t < 2100) window.SFX.key();
-    }, 60);
-    // glitch slices
-    const slice = () => {
-      const s = document.createElement('i');
-      s.className = 'op-slice ' + ['', 'rust', 'teal'][Math.floor(Math.random() * 3)];
-      s.style.top = `${rand(5, 95)}%`;
-      s.style.height = `${rand(2, 16)}px`;
-      o.appendChild(s);
-      setTimeout(() => s.remove(), 250);
-    };
-    const slices = [120, 260, 900, 1500, 1580, 2250, 2700].map(ms => setTimeout(() => { slice(); slice(); }, ms));
+    }
+    function drawStain(k) {
+      if (k <= 0) return;
+      const S = Math.min(W, H), cx = W * 0.52, cy = H * 0.5;
+      c.save();
+      c.globalCompositeOperation = 'multiply';
+      for (const s of stain) {
+        const dist = s.d * S * 0.42 * (0.3 + 0.7 * k);
+        const x = cx + Math.cos(s.a) * dist, y = cy + Math.sin(s.a) * dist * 0.8;
+        const r = s.r * S * (0.4 + k * s.v);
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(70,68,84,${0.32 * k})`);
+        g.addColorStop(1, 'rgba(70,68,84,0)');
+        c.fillStyle = g;
+        c.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      c.restore();
+    }
 
-    const finish = () => {
-      clearInterval(flick);
-      slices.forEach(clearTimeout);
-      o.remove();
-      opening = null;
-      removeEventListener('keydown', skip, true);
+    function buildStreaks() {
+      const rng = seeded(1130205);
+      return Array.from({ length: small ? 90 : 160 }, () => ({
+        a: rng() * TAU, r0: 0.05 + rng() * 0.6, len: 0.03 + rng() * 0.16, w: 0.6 + rng() * 2.6, v: 0.3 + rng() * 0.9, navy: rng() < 0.4,
+      }));
+    }
+
+    // black gears in front of a white light, as one meshing train across the screen
+    function buildGearShot() {
+      const U = Math.min(H, W * 1.25); // keeps the gears from swamping a tall phone screen
+      const m = U * 0.055;
+      const rng = seeded(337187);
+      const specs = [];
+      let i = 0;
+      let reach = -Infinity;
+      const first = { teeth: 18, x: -U * 0.12, y: H * 0.5 - U * 0.3, a: 0, w: 0.55, spokes: 6 };
+      let gears = [first];
+      while (reach < W + U * 0.2 && i < 9) {
+        const up = i % 2 === 0;
+        specs.push({ teeth: [13, 16, 12, 17, 14, 15][i % 6], angle: up ? 28 + rng() * 10 : -32 - rng() * 10, spokes: 4 + (i % 3) });
+        gears = train(m, first, specs);
+        const last = gears[gears.length - 1];
+        reach = last.x - last.r;
+        i++;
+      }
+      // a second train further back, grey and turning the other way
+      const back = train(m * 0.8, { teeth: 20, x: W * 0.15, y: H * 0.5 + U * 0.52, a: 0.3, w: -0.4, spokes: 8, style: 'ring' }, [
+        { teeth: 14, angle: -40, spokes: 5 },
+        { teeth: 18, angle: 20, spokes: 6, style: 'ring' },
+        { teeth: 12, angle: -35, spokes: 4 },
+      ]);
+      const toPath = (g, mm) => {
+        g.path = new Path2D(gearD({ teeth: g.teeth, m: mm, style: g.style, spokes: g.spokes }));
+        const rr = seeded(g.teeth * 97);
+        g.specks = Array.from({ length: 26 }, () => ({ a: rr() * TAU, d: Math.sqrt(rr()) * g.r, s: g.r * (0.03 + rr() * 0.09) }));
+        return g;
+      };
+      return { front: gears.map(g => toPath(g, m)), back: back.map(g => toPath(g, m * 0.8)) };
+    }
+
+    function drawGearShot(T) {
+      const u = (T - 9) / (T_END - 9);
+      const cx = W * 0.55, cy = H * 0.5;
+      const bg = c.createRadialGradient(cx, cy, 0, cx, cy, Math.hypot(W, H) * 0.6);
+      bg.addColorStop(0, '#ffffff');
+      bg.addColorStop(0.3, '#eeedf6');
+      bg.addColorStop(0.68, '#a6a2c6');
+      bg.addColorStop(1, '#4b4772');
+      c.fillStyle = bg;
+      c.fillRect(0, 0, W, H);
+      const time = T - 9;
+      // the camera pushes in a little, then the gears rush past at the end
+      const push = 1 + 0.06 * u + Math.pow(clamp01((T - 10.6) / 0.6), 2) * 0.5;
+      c.save();
+      c.translate(cx, cy);
+      c.scale(push, push);
+      c.translate(-cx, -cy);
+      const draw = (g, fill, speckle) => {
+        c.save();
+        c.translate(g.x, g.y);
+        c.rotate(g.a + g.w * time);
+        c.fillStyle = fill;
+        c.fill(g.path, 'evenodd');
+        if (speckle) {
+          c.clip(g.path, 'evenodd');
+          c.fillStyle = 'rgba(150,146,178,.22)';
+          for (const s of g.specks) { c.beginPath(); c.arc(Math.cos(s.a) * s.d, Math.sin(s.a) * s.d, s.s, 0, TAU); c.fill(); }
+        }
+        c.restore();
+      };
+      c.globalAlpha = 0.55;
+      shot.back.forEach(g => draw(g, '#57537a', false));
+      c.globalAlpha = 1;
+      shot.front.forEach(g => draw(g, '#0c0b11', true));
+      c.restore();
+    }
+
+    // shift a couple of horizontal bands sideways (the digital jitter between cuts)
+    function jitter(rng, bands, amount) {
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      for (let i = 0; i < bands; i++) {
+        const y = Math.floor(rng() * cv.height), h = Math.floor((8 + rng() * 60) * dpr), dx = Math.round((rng() - 0.5) * amount * dpr);
+        c.drawImage(cv, 0, y, cv.width, h, dx, y, cv.width, h);
+      }
+      c.restore();
+    }
+
+    /* ----- one frame ----- */
+    function frame(T) {
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
+      const step = Math.floor(T * 8); // the opening's cuts move in 1/8 s frames
+      const rng = seeded(step * 7919 + 13);
+      const tcx = title.x + title.w / 2, tcy = title.y + title.h / 2;
+
+      if (T < 1.1) { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); return; }
+
+      if (T < 7) {
+        c.fillStyle = PAPER;
+        c.fillRect(0, 0, W, H);
+      }
+
+      if (T < 2.05) {
+        // stuttering in: splatters and a torn title that jumps around
+        const k = Math.floor((T - 1.1) * 8);
+        if (k === 0) {
+          glitchTitle(tcx + (rng() - 0.5) * 90, title.y - H * 0.12, 1, rng);
+          glitchTitle(tcx + 40 + rng() * 40, title.y - H * 0.08, 0.9, rng, 0.7);
+          splatters(rng, 10, 0.35);
+        } else if (k < 3) {
+          splatters(rng, 26, 0.5);
+        } else {
+          splatters(rng, 8, 0.35);
+          glitchTitle(tcx + (rng() - 0.5) * 140, tcy, 1 - (k - 3) * 0.14, rng);
+        }
+        return;
+      }
+      if (T < 2.9) { glitchTitle(tcx, tcy, 0, seeded(1)); return; }
+      if (T < 3.35) {
+        // heavier ink, thicker strokes, sliding left and right
+        const dx = (Math.floor((T - 2.9) * 8) % 2 ? 1 : -1) * (20 + rng() * 50);
+        glitchTitle(tcx + dx, tcy, 0.85, rng);
+        glitchTitle(tcx + dx + 1.5, tcy + 1, 0.5, rng, 0.8);
+        return;
+      }
+
+      if (T < 7) {
+        // the title erodes while lines and the blueprint take over
+        const fade = 1 - clamp01((T - 4.4) / 1.0);
+        if (fade > 0) glitchTitle(tcx, tcy, clamp01((T - 3.35) * 0.45), rng, fade);
+        drawConstruction(T);
+        drawBlueprint(T);
+        drawStain(clamp01((T - 6.2) / 0.8));
+        if (T > 5 && rng() < 0.5) jitter(rng, 1 + Math.floor(rng() * 2), 60);
+        if (T > 3.75 && T < 5 && rng() < 0.3) jitter(rng, 1, 30);
+        return;
+      }
+
+      if (T < 9) {
+        // the ink burst: zoom blur outwards from a dark core, tinted indigo
+        if (!snap) {
+          snap = document.createElement('canvas');
+          snap.width = cv.width;
+          snap.height = cv.height;
+          snap.getContext('2d').drawImage(cv, 0, 0);
+        }
+        const u = (T - 7) / 2;
+        const cx = W * 0.52, cy = H * 0.5;
+        c.fillStyle = PAPER;
+        c.fillRect(0, 0, W, H);
+        const copies = small ? 6 : 9;
+        const zoom = 0.12 + ease(u) * 1.1;
+        for (let k = 0; k < copies; k++) {
+          const s = 1 + zoom * (k / (copies - 1));
+          c.save();
+          c.globalAlpha = k === 0 ? 0.5 : 0.2;
+          c.translate(cx, cy);
+          c.rotate(u * 0.05 * (k / copies));
+          c.scale(s, s);
+          c.drawImage(snap, -cx, -cy, W, H);
+          c.restore();
+        }
+        // radiating streaks
+        const D = Math.hypot(W, H) * 0.6;
+        c.lineCap = 'round';
+        for (const s of streaks) {
+          const r1 = (s.r0 + u * s.v) * D, r2 = r1 + s.len * D * (0.5 + u);
+          c.strokeStyle = s.navy ? 'rgba(38,36,90,.55)' : 'rgba(22,21,29,.5)';
+          c.lineWidth = s.w;
+          c.beginPath();
+          c.moveTo(cx + Math.cos(s.a) * r1, cy + Math.sin(s.a) * r1);
+          c.lineTo(cx + Math.cos(s.a) * r2, cy + Math.sin(s.a) * r2);
+          c.stroke();
+        }
+        // the dark core
+        const R = Math.min(W, H) * (0.16 + 0.22 * ease(u * 1.5));
+        c.save();
+        c.globalCompositeOperation = 'multiply';
+        const g = c.createRadialGradient(cx, cy, 0, cx, cy, R);
+        g.addColorStop(0, 'rgba(6,6,14,.95)');
+        g.addColorStop(0.35, 'rgba(20,19,40,.55)');
+        g.addColorStop(1, 'rgba(40,38,70,0)');
+        c.fillStyle = g;
+        c.fillRect(cx - R, cy - R, R * 2, R * 2);
+        for (let i = 0; i < 34; i++) { const a = rng() * TAU, d = Math.pow(rng(), 0.7) * R * 0.95; blot(c, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.85, R * (0.03 + rng() * 0.12), rng, 'rgba(10,10,20,.5)'); }
+        // indigo tint
+        c.fillStyle = `rgba(196,192,236,${0.3 + 0.5 * u})`;
+        c.fillRect(0, 0, W, H);
+        c.restore();
+        // flash to white into the next cut
+        const flash = clamp01((T - 8.72) / 0.28);
+        if (flash > 0) { c.fillStyle = `rgba(255,255,255,${flash})`; c.fillRect(0, 0, W, H); }
+        if (rng() < 0.35) jitter(rng, 1, 80);
+        return;
+      }
+
+      // the gear shot
+      drawGearShot(T);
+      if (T < 9.14 || (T > 10.0 && T < 10.08)) jitter(rng, 3, 120);
+    }
+
+    /* ----- run it ----- */
+    setup();
+    let raf = 0;
+    let done = false;
+    let audioOn = false;
+    const t0 = performance.now();
+    const SFX = window.SFX;
+    let release;
+    window.openingGate = new Promise(r => { release = r; });
+
+    const loop = now => {
+      if (done) return;
+      const T = (now - t0) / 1000;
+      if (SFX && !audioOn) {
+        if (SFX.enabled && !SFX.waiting) audioOn = SFX.opening(T) !== false;
+        hint.hidden = audioOn || !SFX.enabled || !SFX.waiting || T > 9;
+      }
+      frame(T);
+      if (T >= T_END) finish(false);
+      else raf = requestAnimationFrame(loop);
     };
-    const skip = () => { o.style.animation = 'sg-op-out .25s ease forwards'; setTimeout(finish, 260); };
-    o.addEventListener('click', skip);
-    addEventListener('keydown', skip, { capture: true, once: true });
-    setTimeout(finish, (total + 0.9) * 1000);
+
+    function finish(skipped) {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(raf);
+      if (SFX && SFX.openingEnd) SFX.openingEnd(skipped ? 0.35 : 1.8);
+      removeEventListener('keydown', onKey, true);
+      removeEventListener('resize', onResize);
+      o.classList.add('out');
+      release();
+      setTimeout(() => { o.remove(); if (opening === o) opening = null; }, 650);
+    }
+    const onKey = e => { if (!['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) finish(true); };
+    const onResize = () => setup();
+    o.querySelector('.op-skip').addEventListener('click', e => { e.stopPropagation(); finish(true); });
+    // a click turns the sound on while the browser is waiting for one; otherwise it skips
+    o.addEventListener('click', () => { if (!(SFX && SFX.enabled && (SFX.waiting || SFX.justStarted))) finish(true); });
+    addEventListener('keydown', onKey, true);
+    addEventListener('resize', onResize);
+    raf = requestAnimationFrame(loop);
   }
 
   /* ---------- boot ---------- */
