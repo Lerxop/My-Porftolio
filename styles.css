@@ -1981,6 +1981,9 @@ button.nav-cta { border: 0; cursor: pointer; }
 .sg-gear, .sg-clock { -webkit-mask-image: var(--grunge, none); mask-image: var(--grunge, none); -webkit-mask-size: 320px; mask-size: 320px; }
 .sg-anchor.tr { right: 0; top: 0; }
 .sg-anchor.bl { left: 0; bottom: 0; }
+.sg-anchor.br { right: 0; bottom: 0; }
+.sg-anchor.ml { left: 0; top: 55%; }
+.sg-anchor.mc { left: 58%; top: 62%; }
 /* meshing gears: each turns from its own starting angle at a speed set by its teeth */
 .sg-gear { transform: rotate(var(--a0, 0deg)); animation: sg-turn var(--dur, 120s) linear infinite; }
 .sg-turn { transform-box: view-box; transform-origin: 50% 50%; animation: sg-turn var(--dur, 120s) linear infinite; }

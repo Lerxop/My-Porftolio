@@ -153,7 +153,7 @@
     const R = size / 2;
     const svg = el('svg', { viewBox: `${-R} ${-R} ${size} ${size}`, width: size, height: size, class: 'sg-clock' });
     const ring = el('g', { class: 'sg-turn', style: '--dur:300s;--turn:360deg;--a0:0deg' }, svg);
-    el('path', { d: gearD({ teeth: 24, m, style: 'ring', slots: 10 }), fill: 'rgba(52,50,66,.3)', 'fill-rule': 'evenodd' }, ring);
+    el('path', { d: gearD({ teeth: 24, m, style: 'ring', slots: 10 }), fill: 'rgba(44,42,58,.42)', 'fill-rule': 'evenodd' }, ring);
     const face = el('g', { fill: 'none', stroke: 'rgba(30,29,38,.5)', 'stroke-width': 1.2 }, svg);
     const rFace = R * 0.6;
     for (let i = 0; i < 12; i++) {
@@ -324,8 +324,8 @@
     world.className = 'sg-world';
     world.setAttribute('aria-hidden', 'true');
     const anchor = cls => { const a = document.createElement('div'); a.className = 'sg-anchor ' + cls; world.appendChild(a); return a; };
-    const INK = 'rgba(22,21,30,.26)';
-    const GREY = 'rgba(60,58,78,.17)';
+    const INK = 'rgba(22,21,30,.4)';
+    const GREY = 'rgba(52,50,70,.28)';
 
     // top right: a big gear mostly off-screen driving two smaller ones
     const m1 = 25;
@@ -342,6 +342,25 @@
       { teeth: 12, angle: -52, spokes: 4 },
       { teeth: 18, angle: -10, spokes: 5, grey: true },
     ]).forEach(g => bl.appendChild(svgGear(g, m2, { fill: g.grey ? GREY : INK })));
+
+    // bottom right: a big gear rising from the corner with two smaller ones
+    const m3 = 23;
+    const br = anchor('br');
+    train(m3, { teeth: 32, x: -60, y: 40, a: 0.5, w: 0.03, spokes: 7, grey: true }, [
+      { teeth: 14, angle: -125, spokes: 5 },
+      { teeth: 20, angle: -60, spokes: 6, grey: true },
+    ]).forEach(g => br.appendChild(svgGear(g, m3, { fill: g.grey ? GREY : INK })));
+
+    // middle: a pair half hidden behind the left edge and one drifting in the centre
+    const m4 = 20;
+    const ml = anchor('ml');
+    train(m4, { teeth: 24, x: -70, y: 0, a: 0.1, w: -0.045, spokes: 6 }, [
+      { teeth: 16, angle: 20, spokes: 5, grey: true },
+    ]).forEach(g => ml.appendChild(svgGear(g, m4, { fill: g.grey ? GREY : INK })));
+    const mc = anchor('mc');
+    train(m4, { teeth: 28, x: 0, y: 0, a: 0.7, w: 0.022, spokes: 7, grey: true }, [
+      { teeth: 12, angle: 200, spokes: 4 },
+    ]).forEach(g => mc.appendChild(svgGear(g, m4, { fill: g.grey ? GREY : INK })));
 
     // the grey ring gear with the clock
     const clock = clockGear(400);
