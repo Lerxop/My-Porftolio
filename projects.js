@@ -183,7 +183,7 @@ window.PROJECTS = [
     <section class="section" data-section="Challenge">
       <div class="wrap case-grid">
         <div>
-          <span class="eyebrow" data-build="type">01 — The challenge</span>
+          <span class="eyebrow" data-build="type"><b>01</b> The challenge</span>
           <h2 class="case-h2" data-build="type">What needed solving.</h2>
         </div>
         <p class="case-text" data-build="type">${esc(p.challenge)}</p>
@@ -192,7 +192,7 @@ window.PROJECTS = [
 
     <section class="section" data-section="Process">
       <div class="wrap">
-        <span class="eyebrow" data-build="type">02 — Process</span>
+        <span class="eyebrow" data-build="type"><b>02</b> Process</span>
         <h2 class="case-h2" data-build="type">How it came together.</h2>
         <ol class="steps">
           ${p.process.map((s, i) => `
@@ -210,7 +210,7 @@ window.PROJECTS = [
 
     <section class="section" data-section="Results">
       <div class="wrap">
-        <span class="eyebrow" data-build="type">03 — Results</span>
+        <span class="eyebrow" data-build="type"><b>03</b> Results</span>
         <h2 class="case-h2" data-build="type">What changed.</h2>
         <div class="stats case-stats">
           ${p.results.map((r, i) => `

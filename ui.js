@@ -46,7 +46,7 @@ const GOATCOUNTER_CODE = '';
   function setTheme(theme) {
     root.dataset.theme = theme === 'light' ? 'light' : 'dark';
     try { localStorage.setItem('theme', root.dataset.theme); } catch (e) { /* ignore */ }
-    if (themeMeta) themeMeta.content = root.dataset.theme === 'light' ? '#f4f3ee' : '#0c0c0e';
+    if (themeMeta) themeMeta.content = root.dataset.theme === 'light' ? '#fafafa' : '#050506';
     return root.dataset.theme;
   }
   setTheme(root.dataset.theme);
@@ -305,7 +305,7 @@ const GOATCOUNTER_CODE = '';
     }
 
     function greet() {
-      print('<pre class="term-banner">┌─────────────────────────────────┐\n│   p o r t f o l i o   v1.0      │\n│   built live by 6 bots          │\n└─────────────────────────────────┘</pre>');
+      print('<pre class="term-banner">┌─────────────────────────────────┐\n│   p o r t f o l i o   v1.0      │\n│   built live by 12 bots         │\n└─────────────────────────────────┘</pre>');
       text('Welcome. Type "help" to see what you can do.');
       gap();
     }

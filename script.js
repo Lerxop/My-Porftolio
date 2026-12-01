@@ -37,6 +37,12 @@
     { name: 'Pixel_Pusher', color: '#8b5cf6', lines: ['nudged it 1px. happy now', 'pixel perfect', 'checked at 800% zoom'] },
     { name: 'Flexbot',      color: '#d9468f', lines: ['justify-content: chef’s kiss', 'flex: 1 ✓', 'gap: 24px. trust me'] },
     { name: 'Z-Index',      color: '#c27c0e', lines: ['layers sorted', 'z-index: 9999 (jk)', 'on top of it'] },
+    { name: 'Baseline',     color: '#0891b2', lines: ['on the baseline ✓', 'rhythm: 4px', 'vertically aligned'] },
+    { name: 'Hexa',         color: '#a3e635', text: '#0b0d07', lines: ['#hex codes checked', 'contrast AA ✓', 'colors on brand'] },
+    { name: 'Rem.bot',      color: '#6366f1', lines: ['1rem = 16px ✓', 'scales nicely', 'responsive ✓'] },
+    { name: 'Aria',         color: '#f43f5e', lines: ['alt text ready', 'focus rings ✓', 'screen-reader friendly'] },
+    { name: 'Viewport',     color: '#facc15', text: '#141003', lines: ['mobile looks great', 'no horizontal scroll ✓', 'fits every screen'] },
+    { name: 'Padding-ton',  color: '#14b8a6', lines: ['padding: 24px ✓', 'cozy, not cramped', 'inner space sorted'] },
   ];
 
   const INTRO_LINE = 'alright crew — let’s build this ✨';
@@ -70,11 +76,12 @@
 
   const params = new URLSearchParams(location.search);
   const instant = params.has('skip') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // How fast the bots build. The page's data-build-speed is multiplied by BUILD_BOOST for
-  // everything in a section's build (chat, drawing, typing, counting, kerning). The bots
-  // joining and posing keep their normal pace. Raise BUILD_BOOST to build
-  // faster, lower it to slow down (1 = the original speed).
-  const BUILD_BOOST = 4;
+  // How fast the bots work (1 = the original speed). The page's data-build-speed is
+  // multiplied by BUILD_BOOST for everything in a section's build (chat, drawing, typing,
+  // counting, kerning). The bots joining and gliding into their poses use MOVE_PACE instead,
+  // so those moments stay visible. Raise either number to go faster.
+  const BUILD_BOOST = 8;
+  const MOVE_PACE = 3;
   const BASE_SPEED = parseFloat(root.dataset.buildSpeed) || 1;
   let SPEED = BASE_SPEED * BUILD_BOOST;
   // Run a stretch of the show at a different pace (multiple of the page's base speed)
@@ -239,7 +246,7 @@
             <path class="outline" d="M3 2.5 Q6 2.5 6 5 Q6 2.5 9 2.5 M6 5 V19 M3 21.5 Q6 21.5 6 19 Q6 21.5 9 21.5"/>
             <path class="stroke"  d="M3 2.5 Q6 2.5 6 5 Q6 2.5 9 2.5 M6 5 V19 M3 21.5 Q6 21.5 6 19 Q6 21.5 9 21.5"/>
           </svg>
-          <span class="tag">${cfg.name}</span>
+          <span class="tag"${cfg.text ? ` style="color:${cfg.text}"` : ''}>${cfg.name}</span>
           <span class="say"></span>
         </div>`;
       this.arrow = this.el.querySelector('.arrow');
@@ -370,6 +377,7 @@
       const sel = document.createElement('div');
       sel.className = 'sel';
       sel.style.setProperty('--c', this.color);
+      sel.style.setProperty('--t', this.text || '#fff');
       sel.style.left = `${r.x}px`;
       sel.style.top = `${r.y}px`;
       sel.innerHTML = `<span class="sel-name"></span><span class="sel-size"></span><i></i><i></i><i></i><i></i>`;
@@ -557,7 +565,7 @@
       if (Math.random() < 0.4) this.say(pick(DODGE_LINES), 1200);
       const anchorEl = this.anchor && this.anchor.el;
       this.anchor = null;
-      await this.moveTo(tx, ty, 2.2 / BUILD_BOOST);
+      await this.moveTo(tx, ty, 2.6 / BUILD_BOOST);
       if (this.free) { this.idle(true); this.anchorTo(anchorEl); }
       this.dodging = false;
     }
@@ -571,6 +579,7 @@
     a.style.setProperty('--c', bot.color);
     a.title = bot.name;
     a.textContent = bot.name[0];
+    if (bot.text) a.style.color = bot.text;
     avatarsEl.appendChild(a);
   }
 
@@ -587,17 +596,17 @@
     if (has('[data-build~="count"]')) offers.push('dibs on the numbers');
     const lines = [
       pick([`${items.length} elements. let’s go`, `${sec.dataset.section}? easy`, 'ok team, split it up', 'who’s taking what?']),
-      ...shuffle(offers).slice(0, 2),
+      ...shuffle(offers).slice(0, 1),
       pick(ACKS),
     ].slice(0, Math.max(2, bots.length));
     const order = shuffle(bots.filter(b => !b.el.hidden));
     for (let i = 0; i < lines.length && order.length; i++) {
       const b = order[i % order.length];
-      b.say(lines[i], 1500);
+      b.say(lines[i], 900);
       log(b, `<q>${esc(lines[i])}</q>`, 'chat');
-      await wait(430);
+      await wait(300);
     }
-    await wait(450);
+    await wait(200);
   }
 
   /* ---------- Building a section ---------- */
@@ -684,7 +693,7 @@
     });
     targets = shuffle(targets.slice(0, Math.max(bots.length + 2, 8)));
 
-    const speakers = new Set(shuffle(bots.map((_, i) => i)).slice(0, Math.ceil(bots.length / 2)));
+    const speakers = new Set(shuffle(bots.map((_, i) => i)).slice(0, Math.min(3, Math.ceil(bots.length / 3))));
     const talks = i => (final ? i === 0 : speakers.has(i));
 
     const taken = [];
@@ -720,9 +729,9 @@
 
     await Promise.all(bots.map(async (bot, i) => {
       const [x, y, el] = spot(i);
-      await wait(i * 90);
+      await wait(i * 30);
       bot.cursor('arrow');
-      await bot.moveTo(x, y, 0.85 / BUILD_BOOST);
+      await bot.moveTo(x, y, (0.85 * MOVE_PACE) / BUILD_BOOST);
       bot.idle(true);
       bot.setFree(true);
       bot.anchorTo(el);
@@ -786,7 +795,7 @@
     const lock = sec.dataset.lock === 'true' && window.lenis;
     if (lock) {
       window.lenis.stop();
-      await new Promise(r => setTimeout(r, 650)); // let the sideways track finish easing before measuring
+      await new Promise(r => setTimeout(r, 380)); // let the sideways track finish easing before measuring
     }
     await buildSection(sec);
     if (lock) window.lenis.start();
@@ -837,7 +846,7 @@
     }
     if (quickIntro) { await wait(700); return; }
     await wait(800);
-    bots[0].say(INTRO_LINE, 1900);
+    bots[0].say(INTRO_LINE, 1400);
     log(bots[0], `<q>${esc(INTRO_LINE)}</q>`, 'chat');
     await wait(1400);
   }
@@ -938,7 +947,7 @@
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
 
-  const crew = innerWidth < 640 ? CREW.slice(0, 4) : CREW;
+  const crew = innerWidth < 640 ? CREW.slice(0, 6) : CREW;
   crew.forEach((cfg, i) => bots.push(new Bot(cfg, i)));
   setupMouse();
 
@@ -963,7 +972,7 @@
 
   const fontsReady = document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
   fontsReady.then(async () => {
-    await atPace(1, intro);
+    await atPace(MOVE_PACE, intro);
     if (skipped) return;
     started = true;
     run(nextSection() || sections[0]);

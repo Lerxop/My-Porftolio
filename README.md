@@ -1,6 +1,6 @@
 # Portfolio
 
-A portfolio that starts **empty**. A crew of bot cursors (Kern-01, Gridley, Margo.exe, Pixel_Pusher, Flexbot and Z-Index) joins the page, drags out boxes and types text to build the layout live. When a section is finished they strike a pose and wait; scroll down and they move on to build the next section.
+A portfolio that starts **empty**. A crew of twelve bot cursors (Kern-01, Gridley, Margo.exe, Pixel_Pusher, Flexbot, Z-Index, Baseline, Hexa, Rem.bot, Aria, Viewport and Padding-ton; six on phones) joins the page, drags out boxes and types text to build the layout live. When a section is finished they strike a pose and wait; scroll down and they move on to build the next section.
 
 Plain HTML, CSS and JavaScript. No build step.
 

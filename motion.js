@@ -139,7 +139,7 @@
           start: 'top top',
           end: () => `+=${distance()}`,
           pin: true,
-          scrub: 0.6,
+          scrub: 0.35,
           invalidateOnRefresh: true,
           anticipatePin: 1,
           onUpdate: self => { fill.style.transform = `scaleX(${self.progress})`; },
@@ -205,19 +205,25 @@
   function letterGlitch(canvas) {
     const ctx = canvas.getContext('2d');
     const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$&*()-_+=/[]{};:<>';
-    const COLORS = ['#ff4f2e', '#2f6bff', '#22c47a', '#8b5cf6', '#d9468f', '#08f7fe'];
+    // mostly the page accent, with the odd red glitch
+    let COLORS = ['#67e8f9', '#67e8f9', '#67e8f9', '#ff2e63'];
     const CW = 11, CH = 19;
     let cols = 0, rows = 0, cells = [], active = [], w = 0, h = 0, dpr = 1;
-    let base = '#9b9a92';
+    let base = '#a1a1aa';
     let running = true;
 
-    const readBase = () => { base = getComputedStyle(root).getPropertyValue('--muted').trim() || base; };
+    const readBase = () => {
+      const cs = getComputedStyle(root);
+      base = cs.getPropertyValue('--muted').trim() || base;
+      const accent = cs.getPropertyValue('--accent').trim();
+      if (accent) COLORS = [accent, accent, accent, '#ff2e63'];
+    };
 
     function drawCell(i) {
       const c = cells[i];
       const x = (i % cols) * CW, y = Math.floor(i / cols) * CH;
       ctx.clearRect(x, y, CW, CH);
-      ctx.globalAlpha = c.life > 0 ? 0.1 + 0.55 * c.life : 0.1;
+      ctx.globalAlpha = c.life > 0 ? 0.06 + 0.4 * c.life : 0.06;
       ctx.fillStyle = c.life > 0 ? c.color : base;
       ctx.fillText(c.ch, x + 1, y + 14);
     }
@@ -248,7 +254,7 @@
           const i = Math.floor(Math.random() * cells.length);
           const c = cells[i];
           c.ch = pick(CHARS);
-          if (Math.random() < 0.25) { c.life = 1; c.color = pick(COLORS); active.push(i); }
+          if (Math.random() < 0.12) { c.life = 1; c.color = pick(COLORS); active.push(i); }
           drawCell(i);
         }
         // occasional glitch row
