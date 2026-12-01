@@ -44,12 +44,15 @@
   -->
   <header class="section hero-section case-section" data-section="Overview">
     <nav class="nav" aria-label="Main navigation" data-build="draw" data-name="nav">
-      <a href="index.html" class="logo" aria-label="Malik AlDahleh, portfolio home" data-build="draw" data-name="logo">M</a>
+      <a href="index.html" class="logo" aria-label="Malik AlDahleh, portfolio home" data-build="draw" data-name="logo">
+        <span class="logo-mark" aria-hidden="true">MA</span>
+        <span class="logo-name">Malik <b>AlDahleh</b></span>
+      </a>
       <ul class="nav-links">
-        <li><a href="index.html#about" data-build="type">About</a></li>
-        <li><a href="index.html#work" data-build="type">Work</a></li>
-        <li class="nav-mobile"><a href="index.html?skip#certificates" data-build="type">Certificates</a></li>
-        <li class="nav-mobile"><a href="index.html#contact" data-build="type">Contact</a></li>
+        <li class="nav-hide-sm"><a href="index.html#about" data-build="type">About</a></li>
+        <li><a href="index.html#work" data-build="type" aria-current="page">Work</a></li>
+        <li><a href="index.html?skip#certificates" data-build="type">Certificates</a></li>
+        <li class="nav-only-sm"><a href="index.html#contact" data-build="type">Contact</a></li>
       </ul>
       <div class="nav-end">
         <div class="nav-tools">
@@ -63,6 +66,7 @@
             <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
           </button>
         </div>
+        <a href="index.html#contact" class="nav-cta" data-build="draw type" data-name="nav/cta">Let’s talk <span aria-hidden="true">→</span></a>
       </div>
     </nav>
     <div id="case-hero"></div>

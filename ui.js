@@ -30,6 +30,34 @@ const GOATCOUNTER_CODE = '';
   }
 
   /* =======================================================
+     Header: compact on scroll + highlight the section in view
+     ======================================================= */
+  const nav = document.querySelector('.nav');
+  if (nav) {
+    const onScroll = () => nav.classList.toggle('is-scrolled', scrollY > 24);
+    onScroll();
+    addEventListener('scroll', onScroll, { passive: true });
+
+    // Same-page section links only (on case studies the "Work" link stays marked instead)
+    const links = [...nav.querySelectorAll('.nav-links a[href^="#"]')];
+    const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+    if (targets.length) {
+      let raf = 0;
+      const spy = () => {
+        raf = 0;
+        const line = innerHeight * 0.35;
+        let current = null;
+        for (const t of targets) if (t.getBoundingClientRect().top <= line) current = t;
+        // reaching the bottom of the page counts as the last section
+        if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) current = targets[targets.length - 1];
+        links.forEach(a => a.classList.toggle('is-active', !!current && a.getAttribute('href') === `#${current.id}`));
+      };
+      addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(spy); }, { passive: true });
+      spy();
+    }
+  }
+
+  /* =======================================================
      Stats
      ======================================================= */
   const track = (name) => {
