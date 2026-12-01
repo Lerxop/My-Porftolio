@@ -212,24 +212,29 @@
     setTimeout(() => el.classList.remove('glitching'), 400);
   }
 
+  async function burst(strong = false) {
+    if (window.SFX) window.SFX.glitch();
+    const n = Math.floor(rand(1, 4)) + (strong ? 2 : 0);
+    for (let i = 0; i < n; i++) {
+      bar();
+      await sleep(rand(30, 90));
+    }
+    if (strong || Math.random() < 0.35) errorText();
+    if (strong || Math.random() < 0.4) headingGlitch();
+    // sometimes a quick double-hit
+    if (Math.random() < 0.3) {
+      await sleep(rand(120, 260));
+      bar();
+    }
+  }
+
   async function bursts() {
     await sleep(1800);
     for (;;) {
       await sleep(rand(2200, 6000));
-      if (document.hidden) continue;
-      const n = Math.floor(rand(1, 4));
-      for (let i = 0; i < n; i++) {
-        bar();
-        await sleep(rand(30, 90));
-      }
-      if (Math.random() < 0.35) errorText();
-      if (Math.random() < 0.4) headingGlitch();
-      // sometimes a quick double-hit
-      if (Math.random() < 0.3) {
-        await sleep(rand(120, 260));
-        bar();
-      }
+      if (!document.hidden) burst();
     }
   }
   bursts();
+  window.FX = { burst: () => burst(true) };
 })();

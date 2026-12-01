@@ -11,7 +11,12 @@
 
    Each [data-section] is built when you scroll to it. When a
    section is done the bots strike a pose and wait for you to
-   keep scrolling.
+   keep scrolling. While posing they react to your mouse:
+   rush at one and it dodges, click one and it talks back.
+
+   Page options (on <html>):
+     data-build-speed="1.6"  run the whole build faster
+     data-intro="quick"      bots appear at once (no slow join)
 
    Add ?skip to the URL to show the finished layout instantly.
    ========================================================= */
@@ -30,8 +35,16 @@
 
   const INTRO_LINE = 'alright crew — let’s build this ✨';
   const FINAL_LINE = 'all yours — add your info ✍️';
+  const CLICK_LINES = [
+    'hey, that tickles', 'I’m on a break ☕', 'psst… press ~', 'beep boop', 'you found me 👀',
+    'hire this human!', 'I built that in 0.4s', 'ask Gridley, he did that part', 'not a button. or is it?',
+    'careful, I bite (bytes)',
+  ];
+  const DODGE_LINES = ['whoa!', 'too fast!', 'personal space pls', 'nope', 'missed me'];
+  const SPAM_LINE = 'ok ok, I get it 😅';
 
   /* ---------- DOM ---------- */
+  const root = document.documentElement;
   const layer = document.getElementById('bot-layer');
   const session = document.getElementById('session');
   const avatarsEl = session.querySelector('.session-avatars');
@@ -42,6 +55,9 @@
 
   const params = new URLSearchParams(location.search);
   const instant = params.has('skip') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SPEED = parseFloat(root.dataset.buildSpeed) || 1;
+  const quickIntro = root.dataset.intro === 'quick';
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
   /* ---------- State ---------- */
   let skipped = false;     // everything finished at once
@@ -58,17 +74,19 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const easeInOut = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const easeOut = t => 1 - Math.pow(1 - t, 3);
+  const sfx = name => { if (window.SFX) window.SFX[name](); };
 
-  const wait = ms => (skipped ? Promise.resolve() : new Promise(r => setTimeout(r, ms)));
+  const wait = ms => (skipped ? Promise.resolve() : new Promise(r => setTimeout(r, ms / SPEED)));
 
+  // fn(t) is called each frame; returning false stops the tween early
   function tween(duration, fn) {
     return new Promise(resolve => {
       if (skipped) { fn(1); return resolve(); }
       const t0 = performance.now();
       const step = now => {
         if (skipped) { fn(1); return resolve(); }
-        const t = Math.min(1, (now - t0) / duration);
-        fn(t);
+        const t = Math.min(1, (now - t0) / (duration / SPEED));
+        if (fn(t) === false) return resolve();
         if (t < 1) requestAnimationFrame(step); else resolve();
       };
       requestAnimationFrame(step);
@@ -125,6 +143,11 @@
       Object.assign(this, cfg);
       this.x = -100;
       this.y = -100;
+      this.moveId = 0;
+      this.free = false;     // posing and available for mouse games
+      this.dodging = false;
+      this.calmUntil = 0;    // no dodging right after being clicked
+      this.clicks = 0;
       this.el = document.createElement('div');
       this.el.className = 'bot';
       this.el.hidden = true;
@@ -141,6 +164,7 @@
           <span class="say"></span>
         </div>`;
       this.sayEl = this.el.querySelector('.say');
+      this.el.addEventListener('click', () => this.poked());
       layer.appendChild(this.el);
     }
 
@@ -152,6 +176,7 @@
 
     cursor(kind) { this.el.classList.toggle('ibeam', kind === 'ibeam'); }
     idle(on) { this.el.classList.toggle('idle', on); }
+    setFree(on) { this.free = on; this.el.classList.toggle('free', on); }
 
     say(text, ms) {
       clearTimeout(this.sayTimer);
@@ -170,12 +195,13 @@
       layer.appendChild(r);
       setTimeout(() => r.remove(), 500);
     }
-    press() { this.el.classList.add('pressed'); this.ring(); }
+    press() { this.el.classList.add('pressed'); this.ring(); sfx('click'); }
     release() { this.el.classList.remove('pressed'); }
     async click() { this.press(); await wait(110); this.release(); }
 
-    // Curved, eased glide to a point
+    // Curved, eased glide to a point. A newer move cancels an older one.
     async moveTo(x, y, speed = 1) {
+      const id = ++this.moveId;
       const vp = viewport();
       // Coming from far away (e.g. parked in a section above)? Enter from the nearest screen edge.
       if (Math.abs(y - this.y) > vp.h * 1.3) {
@@ -191,6 +217,7 @@
       const mx = sx + dx / 2 - (dy / d) * bend;
       const my = sy + dy / 2 + (dx / d) * bend;
       await tween(duration, t => {
+        if (id !== this.moveId) return false;
         const e = easeInOut(t), u = 1 - e;
         this.setPos(u * u * sx + 2 * u * e * mx + e * e * x, u * u * sy + 2 * u * e * my + e * e * y);
       });
@@ -208,19 +235,21 @@
       sel.style.setProperty('--c', this.color);
       sel.style.left = `${r.x}px`;
       sel.style.top = `${r.y}px`;
-      sel.innerHTML = `<span class="sel-name">${nameOf(el)}</span><span class="sel-size"></span><i></i><i></i><i></i><i></i>`;
+      sel.innerHTML = `<span class="sel-name"></span><span class="sel-size"></span><i></i><i></i><i></i><i></i>`;
+      sel.querySelector('.sel-name').textContent = nameOf(el);
       const size = sel.querySelector('.sel-size');
       layer.appendChild(sel);
 
       await wait(70);
       const duration = clamp(380 + (r.w + r.h) * 0.4, 380, 950);
+      const id = ++this.moveId;
       await tween(duration, t => {
         const e = easeOut(t);
         const w = r.w * e, h = r.h * e;
         sel.style.width = `${w}px`;
         sel.style.height = `${h}px`;
         size.textContent = `${Math.round(w)} × ${Math.round(h)}`;
-        this.setPos(r.x + w, r.y + h);
+        if (id === this.moveId) this.setPos(r.x + w, r.y + h);
       });
       this.release();
       el.classList.add('built');
@@ -255,6 +284,7 @@
       for (const g of groups) {
         if (skipped) break;
         g.forEach(c => c.classList.add('on'));
+        sfx('key');
         const last = [...g].reverse().find(c => c.textContent !== ' ');
         if (last) {
           const r = box(last);
@@ -273,6 +303,35 @@
       if (modes.includes('draw')) await this.draw(el);
       if (modes.includes('type')) await this.type(el);
       el.classList.add('built');
+    }
+
+    /* --- Mouse games --- */
+    poked() {
+      if (!this.free) return;
+      this.calmUntil = performance.now() + 3000;
+      this.clicks++;
+      this.el.classList.remove('boop');
+      void this.el.offsetWidth;
+      this.el.classList.add('boop');
+      sfx('pop');
+      this.say(this.clicks > 4 && this.clicks % 5 === 0 ? SPAM_LINE : pick([...CLICK_LINES, ...this.lines]), 2400);
+    }
+
+    async dodge(mx, my) {
+      if (this.dodging) return;
+      this.dodging = true;
+      const vp = viewport();
+      let dx = this.x - mx, dy = this.y - my;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d < 2) { dx = rand(-1, 1); dy = rand(-1, 1); }
+      const dist = rand(110, 160);
+      const tx = clamp(this.x + (dx / d) * dist, vp.x + 12, vp.x + vp.w - 160);
+      const ty = clamp(this.y + (dy / d) * dist, vp.y + 70, vp.y + vp.h - 130);
+      this.idle(false);
+      if (Math.random() < 0.4) this.say(pick(DODGE_LINES), 1200);
+      await this.moveTo(tx, ty, 2.2);
+      if (this.free) this.idle(true);
+      this.dodging = false;
     }
   }
 
@@ -293,7 +352,7 @@
     showHint(false);
     const n = sections.indexOf(sec) + 1;
     status(`<span class="live"></span><span>Building <b>${sec.dataset.section}</b> · ${n}/${sections.length}</span>`);
-    bots.forEach(b => { b.hush(); b.idle(false); });
+    bots.forEach(b => { b.hush(); b.idle(false); b.setFree(false); });
 
     const items = [...sec.querySelectorAll('[data-build]')];
     if (sec.matches('[data-build]')) items.unshift(sec);
@@ -395,6 +454,7 @@
       bot.cursor('arrow');
       await bot.moveTo(x, y, 0.85);
       bot.idle(true);
+      bot.setFree(true);
       if (talks(i)) bot.say(final ? FINAL_LINE : pick(bot.lines));
     }));
   }
@@ -419,6 +479,7 @@
     if (skipped) return;
 
     const remaining = sections.some(s => !s.dataset.state);
+    sfx('done');
     status(remaining
       ? `<span class="idle-dot"></span><span><b>${sec.dataset.section}</b> done · scroll for more</span>`
       : `<span class="live"></span>Layout complete`);
@@ -441,7 +502,7 @@
 
   /* ---------- Intro: bots join an empty page ---------- */
   async function intro() {
-    await wait(700);
+    await wait(quickIntro ? 250 : 700);
     session.classList.add('show');
     spawned = true;
     const vp = viewport();
@@ -452,10 +513,12 @@
       bot.setPos(sx, sy);
       bot.el.hidden = false;
       addAvatar(bot);
+      sfx('pop');
       status(`<span class="live"></span><span><b style="color:${bot.color}">${bot.name}</b> joined</span>`);
       bot.moveTo(vp.w * rand(0.15, 0.8), vp.y + vp.h * rand(0.25, 0.7), 0.8).then(() => bot.idle(true));
-      await wait(380);
+      await wait(quickIntro ? 90 : 380);
     }
+    if (quickIntro) { await wait(700); return; }
     await wait(800);
     bots[0].say(INTRO_LINE, 1900);
     await wait(1400);
@@ -474,12 +537,59 @@
     status(`<span class="live"></span>Layout complete`);
     if (spawned) {
       // let in-flight animations settle, then park the crew on screen
-      setTimeout(() => {
+      setTimeout(async () => {
         bots.forEach(b => { b.el.hidden = false; b.release(); b.hush(); });
-        pose(document.body, true);
+        await pose(document.body, true);
+        busy = false;
       }, 120);
     }
   }
+
+  /* ---------- Mouse: "You" tag + dodging ---------- */
+  function setupMouse() {
+    if (!finePointer) return;
+    const you = document.createElement('div');
+    you.className = 'you-tag';
+    you.textContent = 'You';
+    you.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(you);
+
+    let last = null;
+    let queued = false;
+    addEventListener('mousemove', e => {
+      you.style.transform = `translate3d(${e.clientX + 16}px, ${e.clientY + 20}px, 0)`;
+      you.classList.add('show');
+      const now = performance.now();
+      const speed = last ? Math.hypot(e.pageX - last.x, e.pageY - last.y) / Math.max(1, now - last.t) : 0;
+      last = { x: e.pageX, y: e.pageY, t: now };
+      if (queued || speed < 0.9) return; // slow approach = you can catch (and click) them
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        for (const b of bots) {
+          if (!b.free || b.dodging || b.el.hidden || now < b.calmUntil) continue;
+          if (Math.hypot(b.x - last.x, b.y - last.y) < 85) b.dodge(last.x, last.y);
+        }
+      });
+    }, { passive: true });
+    document.addEventListener('mouseleave', () => you.classList.remove('show'));
+    document.addEventListener('terminal', e => you.classList.toggle('hide', e.detail));
+  }
+
+  /* ---------- Small API for the terminal (ui.js) ---------- */
+  window.Crew = {
+    list: () => (bots.length ? bots : CREW).map(b => ({ name: b.name, color: b.color })),
+    get onScreen() { return spawned && bots.some(b => !b.el.hidden); },
+    wave(text) {
+      if (!spawned) return false;
+      bots.forEach((b, i) => setTimeout(() => {
+        b.say(text || pick([...CLICK_LINES, ...b.lines]), 2600);
+        sfx('pop');
+      }, i * 120));
+      return true;
+    },
+    finish: () => finishAll(),
+  };
 
   /* ---------- Boot ---------- */
   document.querySelectorAll('[data-build~="type"]').forEach(split);
@@ -496,6 +606,7 @@
 
   const crew = innerWidth < 640 ? CREW.slice(0, 4) : CREW;
   crew.forEach((cfg, i) => bots.push(new Bot(cfg, i)));
+  setupMouse();
 
   skipBtn.addEventListener('click', finishAll);
   const onScroll = () => requestAnimationFrame(tick);

@@ -1,0 +1,370 @@
+/* =========================================================
+   UI extras: light/dark switch, sound button, hidden terminal
+   and visit stats.
+   ========================================================= */
+
+/* ---------- Visit stats (GoatCounter) ----------
+   Free, privacy-friendly, no cookies. To turn it on:
+     1. Sign up at https://www.goatcounter.com and pick a code,
+        e.g. "yourname" → yourname.goatcounter.com
+     2. Put that code here.
+   Clicks on anything with data-track="..." (projects, résumé,
+   socials, email) are counted as events, so you can see which
+   projects people open. */
+const GOATCOUNTER_CODE = '';
+
+(() => {
+  'use strict';
+
+  const root = document.documentElement;
+  const sfx = name => { if (window.SFX) window.SFX[name](); };
+
+  /* =======================================================
+     Stats
+     ======================================================= */
+  const track = (name) => {
+    if (window.goatcounter && window.goatcounter.count) {
+      window.goatcounter.count({ path: `event/${name}`, title: name, event: true });
+    }
+  };
+  if (GOATCOUNTER_CODE && !/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname)) {
+    const gc = document.createElement('script');
+    gc.async = true;
+    gc.src = 'https://gc.zgo.at/count.js';
+    gc.dataset.goatcounter = `https://${GOATCOUNTER_CODE}.goatcounter.com/count`;
+    document.head.appendChild(gc);
+  }
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-track]');
+    if (el) track(el.dataset.track);
+  });
+
+  /* =======================================================
+     Theme
+     ======================================================= */
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  function setTheme(theme) {
+    root.dataset.theme = theme === 'light' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) { /* ignore */ }
+    if (themeMeta) themeMeta.content = root.dataset.theme === 'light' ? '#f4f3ee' : '#0c0c0e';
+    return root.dataset.theme;
+  }
+  setTheme(root.dataset.theme);
+
+  /* =======================================================
+     Sound button
+     ======================================================= */
+  const soundBtns = [...document.querySelectorAll('[data-action="sound"]')];
+  const syncSound = () => soundBtns.forEach(b => b.setAttribute('aria-pressed', String(!!(window.SFX && window.SFX.enabled))));
+  syncSound();
+  document.addEventListener('sound-change', syncSound);
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+    if (action === 'theme') { setTheme(root.dataset.theme === 'light' ? 'dark' : 'light'); sfx('click'); }
+    if (action === 'sound' && window.SFX) window.SFX.toggle();
+    if (action === 'terminal') term.open();
+  });
+
+  /* =======================================================
+     Terminal
+     ======================================================= */
+  const term = (() => {
+    const el = document.createElement('div');
+    el.className = 'term';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Terminal');
+    el.innerHTML = `
+      <div class="term-window">
+        <div class="term-bar">
+          <span class="term-dots"><i></i><i></i><i></i></span>
+          <span class="term-title">guest@portfolio: ~</span>
+          <button type="button" class="term-close" aria-label="Close terminal">esc</button>
+        </div>
+        <div class="term-out" aria-live="polite"></div>
+        <form class="term-line" autocomplete="off">
+          <label class="term-prompt" for="term-input">guest@portfolio:~$</label>
+          <input id="term-input" class="term-input" spellcheck="false" autocapitalize="off" autocomplete="off">
+        </form>
+      </div>`;
+    document.body.appendChild(el);
+
+    const out = el.querySelector('.term-out');
+    const input = el.querySelector('.term-input');
+    const form = el.querySelector('.term-line');
+    const history = [];
+    let hIndex = 0;
+    let greeted = false;
+    let lastFocus = null;
+
+    /* --- output helpers --- */
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function print(html, cls = '') {
+      const line = document.createElement('div');
+      line.className = `term-row ${cls}`;
+      line.innerHTML = html;
+      out.appendChild(line);
+      out.scrollTop = out.scrollHeight;
+    }
+    const text = (s, cls) => print(esc(s), cls);
+    const dim = s => text(s, 'dim');
+    const gap = () => print('&nbsp;');
+
+    /* --- content comes from the page itself, so it updates when you edit your info --- */
+    let homeDoc = null;
+    async function home() {
+      if (document.querySelector('.hero-title')) return document;
+      if (homeDoc) return homeDoc;
+      try {
+        const res = await fetch('index.html');
+        homeDoc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        return homeDoc;
+      } catch (e) {
+        return null;
+      }
+    }
+    const read = (doc, sel) => (doc.querySelector(sel)?.textContent || '').replace(/\s+/g, ' ').trim();
+    const readAll = (doc, sel) => [...doc.querySelectorAll(sel)].map(n => n.textContent.replace(/\s+/g, ' ').trim());
+    const projects = () => window.PROJECTS || [];
+    const go = url => { close(); setTimeout(() => { location.href = url; }, 150); };
+
+    /* --- commands --- */
+    const COMMANDS = {
+      help: {
+        about: 'list commands',
+        run() {
+          const rows = Object.entries(COMMANDS)
+            .filter(([, c]) => !c.hidden)
+            .map(([name, c]) => `<span class="k">${name.padEnd(12)}</span>${esc(c.about)}`);
+          rows.forEach(r => print(r));
+          dim('tip: tab completes, ↑/↓ browse history, esc closes');
+        },
+      },
+      whoami: {
+        about: 'who built this',
+        async run() {
+          const doc = await home();
+          if (!doc) return dim('open the home page to read this');
+          print(`<span class="hl">${esc(read(doc, '.hero-title'))}</span>`);
+          text(read(doc, '.hero-role'));
+        },
+      },
+      about: {
+        about: 'a little about me',
+        async run() {
+          const doc = await home();
+          if (!doc) return dim('open the home page to read this');
+          text(read(doc, '.hero-intro'));
+          readAll(doc, '.about-text p').forEach(p => { gap(); text(p); });
+        },
+      },
+      skills: {
+        about: 'skills & tools',
+        async run() {
+          const doc = await home();
+          if (!doc) return dim('open the home page to read this');
+          print(readAll(doc, '.tags li').map(s => `<span class="chip">${esc(s)}</span>`).join(' '));
+        },
+      },
+      projects: {
+        about: 'list my projects',
+        run() {
+          projects().forEach((p, i) => print(`<span class="k">[${i + 1}]</span> <span class="hl">${esc(p.title)}</span> <span class="dim">— ${esc(p.category)} · ${esc(p.year)}</span>`));
+          dim('type "open 1" to read a case study');
+        },
+      },
+      open: {
+        about: 'open a case study, e.g. open 2',
+        run(arg) {
+          const list = projects();
+          const n = parseInt(arg, 10);
+          const p = list[n - 1] || list.find(x => x.id === arg || x.title.toLowerCase() === String(arg).toLowerCase());
+          if (!p) return text(`usage: open <1-${list.length}>`, 'err');
+          text(`opening ${p.title}…`, 'ok');
+          go(`project.html?p=${encodeURIComponent(p.id)}`);
+        },
+      },
+      experience: {
+        about: 'where I have worked',
+        async run() {
+          const doc = await home();
+          if (!doc) return dim('open the home page to read this');
+          doc.querySelectorAll('.job').forEach(j => {
+            print(`<span class="k">${esc(read(j, '.job-years'))}</span>  <span class="hl">${esc(read(j, 'h3'))}</span> @ ${esc(read(j, '.job-company'))}`);
+          });
+        },
+      },
+      contact: {
+        about: 'how to reach me',
+        async run() {
+          const doc = await home();
+          if (!doc) return dim('open the home page to read this');
+          const mail = doc.querySelector('.contact-email');
+          if (mail) print(`<span class="k">email     </span><a href="${esc(mail.getAttribute('href'))}" data-track="term/email">${esc(mail.textContent.trim())}</a>`);
+          doc.querySelectorAll('.socials a').forEach(a => {
+            const name = a.textContent.trim();
+            print(`<span class="k">${esc(name.toLowerCase().padEnd(10))}</span><a href="${esc(a.getAttribute('href'))}" target="_blank" rel="noopener" data-track="term/social/${esc(name)}">${esc(a.getAttribute('href'))}</a>`);
+          });
+        },
+      },
+      resume: {
+        about: 'download my CV',
+        run() {
+          text('downloading résumé…', 'ok');
+          track('term/resume');
+          const a = document.createElement('a');
+          a.href = 'assets/resume.pdf';
+          a.download = 'Your-Name-Resume.pdf';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        },
+      },
+      theme: {
+        about: 'theme light | dark',
+        run(arg) {
+          const t = setTheme(arg === 'light' || arg === 'dark' ? arg : (root.dataset.theme === 'light' ? 'dark' : 'light'));
+          text(`theme: ${t}`, 'ok');
+        },
+      },
+      sound: {
+        about: 'sound on | off',
+        run(arg) {
+          if (!window.SFX) return text('sound not available', 'err');
+          const on = arg === 'on' ? true : arg === 'off' ? false : !window.SFX.enabled;
+          window.SFX.set(on);
+          text(`sound: ${on ? 'on' : 'off'}`, 'ok');
+        },
+      },
+      bots: {
+        about: 'meet the build crew',
+        run() {
+          const crew = window.Crew ? window.Crew.list() : [];
+          crew.forEach(b => print(`<span class="dotc" style="--c:${b.color}"></span> ${esc(b.name)}`));
+          dim('try "ping" to say hi');
+        },
+      },
+      ping: {
+        about: 'wave at the bots',
+        run() {
+          if (window.Crew && window.Crew.wave('pong! 👋')) text('pong — check the page', 'ok');
+          else dim('the crew is off duty right now');
+        },
+      },
+      glitch: {
+        about: 'break things (a little)',
+        run() {
+          text('Ṯ̷H̴I̶S̸ ̵I̶S̵ ̴F̷I̵N̸E̴', 'glitchy');
+          if (window.FX) for (let i = 0; i < 3; i++) setTimeout(() => window.FX.burst(), i * 220);
+        },
+      },
+      ls: {
+        about: 'list sections',
+        run() {
+          const secs = [...document.querySelectorAll('[data-section]')].map(s => s.dataset.section.toLowerCase());
+          print(secs.map(s => `<span class="k">${esc(s)}/</span>`).join('  '));
+          dim('type "cd <section>" to jump there');
+        },
+      },
+      cd: {
+        about: 'jump to a section, e.g. cd work',
+        run(arg) {
+          if (!arg || arg === '~' || arg === '/') { close(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
+          const target = [...document.querySelectorAll('[data-section]')].find(s => s.dataset.section.toLowerCase() === arg.toLowerCase());
+          if (!target) return text(`cd: no such section: ${arg}`, 'err');
+          close();
+          target.scrollIntoView({ behavior: 'smooth' });
+        },
+      },
+      home: { about: 'go to the home page', run() { go('index.html'); } },
+      clear: { about: 'clear the screen', run() { out.innerHTML = ''; } },
+      exit: { about: 'close the terminal', run() { close(); } },
+      date: { hidden: true, about: '', run() { text(new Date().toString()); } },
+      echo: { hidden: true, about: '', run(arg, raw) { text(raw.replace(/^echo\s*/, '')); } },
+      sudo: { hidden: true, about: '', run() { text('nice try. this incident will be reported to the bots.', 'err'); if (window.Crew) window.Crew.wave('🚨 sudo detected'); } },
+      hello: { hidden: true, about: '', run() { text('hey there 👋 type "help" to look around'); } },
+      hi: { hidden: true, about: '', run() { COMMANDS.hello.run(); } },
+      rm: { hidden: true, about: '', run() { text('rm: permission denied. the bots worked hard on this.', 'err'); } },
+    };
+
+    async function exec(raw) {
+      const line = raw.trim();
+      print(`<span class="term-prompt">guest@portfolio:~$</span> ${esc(line)}`, 'cmd');
+      if (!line) return;
+      history.push(line);
+      hIndex = history.length;
+      const [name, ...rest] = line.split(/\s+/);
+      const cmd = COMMANDS[name.toLowerCase()];
+      if (!cmd) return text(`command not found: ${name} — try "help"`, 'err');
+      track(`term/${name.toLowerCase()}`);
+      await cmd.run(rest.join(' '), line);
+    }
+
+    function greet() {
+      print('<pre class="term-banner">┌─────────────────────────────────┐\n│   p o r t f o l i o   v1.0      │\n│   built live by 6 bots          │\n└─────────────────────────────────┘</pre>');
+      text('Welcome. Type "help" to see what you can do.');
+      gap();
+    }
+
+    function open() {
+      if (!el.hidden) return input.focus();
+      lastFocus = document.activeElement;
+      el.hidden = false;
+      requestAnimationFrame(() => el.classList.add('show'));
+      document.dispatchEvent(new CustomEvent('terminal', { detail: true }));
+      if (!greeted) { greet(); greeted = true; }
+      sfx('blip');
+      track('term/open');
+      input.focus();
+      setTimeout(() => input.focus(), 30);
+    }
+
+    function close() {
+      if (el.hidden) return;
+      el.classList.remove('show');
+      document.dispatchEvent(new CustomEvent('terminal', { detail: false }));
+      sfx('blip');
+      setTimeout(() => { el.hidden = true; }, 200);
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const v = input.value;
+      input.value = '';
+      exec(v);
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'ArrowUp') { e.preventDefault(); hIndex = Math.max(0, hIndex - 1); input.value = history[hIndex] || ''; }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); hIndex = Math.min(history.length, hIndex + 1); input.value = history[hIndex] || ''; }
+      else if (e.key === 'Tab') {
+        e.preventDefault();
+        const v = input.value.trim().toLowerCase();
+        const matches = Object.keys(COMMANDS).filter(c => !COMMANDS[c].hidden && c.startsWith(v));
+        if (matches.length === 1) input.value = matches[0] + ' ';
+        else if (matches.length > 1) dim(matches.join('  '));
+      } else if (e.key.length === 1) sfx('key');
+    });
+
+    el.querySelector('.term-close').addEventListener('click', close);
+    el.addEventListener('mousedown', e => { if (e.target === el) close(); });
+    el.querySelector('.term-window').addEventListener('click', e => {
+      if (!e.target.closest('a, button') && !getSelection().toString()) input.focus();
+    });
+
+    addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !el.hidden) { e.preventDefault(); close(); return; }
+      const typing = e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]');
+      if (!typing && (e.key === '~' || e.key === '`') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        if (el.hidden) open(); else close();
+      }
+    });
+
+    return { open, close };
+  })();
+})();

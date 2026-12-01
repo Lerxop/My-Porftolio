@@ -1,12 +1,12 @@
 # Portfolio
 
-A one-page portfolio that starts **empty**. A crew of bot cursors (Kern-01, Gridley, Margo.exe, Pixel_Pusher, Flexbot and Z-Index) joins the page, drags out boxes and types text to build the layout live. When a section is finished they strike a pose and wait; scroll down and they move on to build the next section.
+A portfolio that starts **empty**. A crew of bot cursors (Kern-01, Gridley, Margo.exe, Pixel_Pusher, Flexbot and Z-Index) joins the page, drags out boxes and types text to build the layout live. When a section is finished they strike a pose and wait; scroll down and they move on to build the next section.
 
 Plain HTML, CSS and JavaScript. No build step.
 
 ## Run it
 
-Open `index.html` in a browser, or serve the folder:
+Serve the folder (the case-study pages and the terminal read other files, so opening `index.html` straight from disk is not enough):
 
 ```bash
 python3 -m http.server 8000
@@ -17,20 +17,50 @@ python3 -m http.server 8000
 - The **Skip** button in the bottom-left widget does the same during the animation.
 - Visitors with "reduce motion" turned on get the finished page without the animation.
 
+## Features
+
+| Feature | How it works |
+|---------|--------------|
+| **Bot builders** | Bots build each section as you scroll to it, then pose until you scroll on. |
+| **Bot mouse games** | While posing, rush your mouse at a bot and it dodges. Approach slowly and click it and it talks back. Your own cursor gets a "You" tag. |
+| **Hidden terminal** | Press `~` (or the `>_` button in the nav). Try `help`, `whoami`, `projects`, `open 1`, `skills`, `contact`, `resume`, `theme light`, `sound on`, `bots`, `ping`, `glitch`, `ls`, `cd work`. It reads your info from the page, so it updates when you edit your content. |
+| **Case studies** | Each project card opens `project.html?p=<id>`, a full case study built from `projects.js`. Bots build these pages too, but faster. |
+| **Résumé download** | The Résumé button downloads `assets/resume.pdf`. |
+| **Sound** | Speaker button in the nav. Off by default; clicks, typing ticks and glitch buzzes are generated in the browser (no audio files). Remembered per visitor. |
+| **Light / dark** | Sun/moon button in the nav. Dark by default, remembered per visitor. |
+| **Visit stats** | GoatCounter (free, no cookies). Off until you add your code; see below. |
+| **Glitch effects** | Background grain, grid and scanlines, plus code lines that decode, glitch and fade, and quick glitch flashes over the page. |
+
 ## Files
 
-| File         | What's in it |
-|--------------|--------------|
-| `index.html` | The layout and all the placeholder text. This is where your info goes. |
-| `styles.css` | Layout, dark colour theme, and the bot/selection-box styles. |
-| `script.js`  | The bots: who they are, how they draw/type, and the scroll-to-continue logic. |
-| `fx.js`      | Background effects: glitchy code lines, glitch bursts and heading flickers. Edit `SNIPPETS` to change the code text. |
+| File | What's in it |
+|------|--------------|
+| `index.html` | Home page layout and your text (name, intro, about, experience, contact). |
+| `projects.js` | **All your projects** — cards on the home page, the case-study pages and the terminal all read from here. |
+| `project.html` | Case-study page template (content comes from `projects.js`). |
+| `assets/resume.pdf` | Placeholder CV. Replace it with yours, keeping the same file name. |
+| `assets/projects/` | Put project images here and reference them in `projects.js` (`cover`, `gallery`). |
+| `styles.css` | Layout, dark and light colours, bots, terminal and effect styles. |
+| `script.js` | The bots: who they are, how they draw/type, mouse games, scroll-to-continue logic. |
+| `fx.js` | Background effects. Edit `SNIPPETS` to change the code lines. |
+| `sound.js` | Sound effects. |
+| `ui.js` | Theme and sound buttons, the terminal, and visit stats. |
 
 ## Adding your info
 
-Every placeholder ("Your Name", "Project title", "your@email.com", …) is plain text in `index.html`. Replace it and the bots will type your real content instead.
+- **Text:** every placeholder ("Your Name", "your@email.com", …) in `index.html` is plain text. Replace it and the bots will type your real content.
+- **Projects:** edit the entries in `projects.js` (title, category, year, summary, role, tools, links, challenge, process, results…). Add or remove entries to change the number of projects.
+- **Images:** drop files into `assets/projects/` and set e.g. `cover: 'assets/projects/my-app.jpg'`. Empty `''` shows the placeholder box.
+- **CV:** replace `assets/resume.pdf`. To change the downloaded file name, edit `download="Your-Name-Resume.pdf"` in both HTML files and in `ui.js`.
+- **The crew:** rename bots or change their colours and lines in the `CREW` list at the top of `script.js`.
 
-How the bots know what to build:
+## Turning on visit stats
+
+1. Sign up (free) at [goatcounter.com](https://www.goatcounter.com) and choose a code, e.g. `yourname` → `yourname.goatcounter.com`.
+2. In `ui.js`, set `const GOATCOUNTER_CODE = 'yourname';`.
+3. Deploy. Page views are counted, and clicks on projects, the résumé, socials, email and terminal commands appear as events in your GoatCounter dashboard. Nothing is counted on `localhost`.
+
+## How the bots know what to build
 
 | Attribute | Effect |
 |-----------|--------|
@@ -39,7 +69,8 @@ How the bots know what to build:
 | `data-build="type"` | A bot clicks in and types the element's text. |
 | `data-build="draw type"` | Box first, then the text. |
 | `data-name="..."` | Label shown above the selection box. |
+| `data-track="..."` | Click is counted as an event in visit stats. |
 
 Elements inside a `draw` element wait until their parent has been drawn. Keep `type` on elements that only hold text (no nested `data-build` elements inside them).
 
-To rename the bots, change their colours or what they say, edit the `CREW` list at the top of `script.js`.
+On `<html>`, `data-build-speed="1.7"` speeds the whole build up and `data-intro="quick"` makes the bots appear at once (both used on `project.html`).
