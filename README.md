@@ -9,7 +9,7 @@ For hosted use, run one instance of `server.cjs` with `HOST` and `PORT` configur
 - `index.html` contains the introduction, education, bio, skills, credentials, and contact links.
 - `projects.js` contains case studies for Nobi, Tamweeh, Space Echoes, and PICK Preview. It also draws the homepage's Work section as a circuit board: each project is a chip with its own line icon (`icon` in `projects.js`), name and description, wired to a central "MA" core by traces that carry signal pulses. Hovering or focusing a chip lights its traces, and clicking it opens the case study. On phones the chips stack along a bus line.
 - `project.html` displays the selected project. Its address uses a project ID, such as `project.html?p=nobi`.
-- `assets/portrait/` contains the homepage portraits: the glitch portrait for the dark and light themes, the sepia portrait for the NieR-style theme, and the illustrated watercolour portrait for the Steins;Gate-style theme. Their animated glitches respect the system’s reduced-motion preference.
+- `assets/portrait/` contains the homepage portraits: the Dark mode portrait (`malik-dark-portrait.webp`: lifted, graphite-graded, with a thin cyan and infrared rim light; the original glitch portrait PNG is kept but unused), the sepia portrait for the NieR-style theme, and the illustrated watercolour portrait for the Steins;Gate-style theme. Their animated glitches respect the system’s reduced-motion preference.
 - `assets/projects/` contains the project screenshots used on the case-study pages, and the credited NASA archival photograph for Space Echoes.
 - `assets/certificates/` contains the two digitally enhanced certificate images, plus the original IEEE Volunteering Certificate PDF and its preview. The cards show small WebP copies (`*-800.webp`); "View full size" opens the original.
 - `styles.css` controls the layout and appearance.
@@ -18,7 +18,7 @@ The navigation includes a theme switch, an optional sound toggle, and an interac
 
 The theme button opens a list of modes. Dark is the default, and the choice is remembered per visitor.
 
-- **Dark** (default): neutral graphite with one infrared signal colour, cyan only for the RGB-split glitch, Familjen Grotesk headings and Atkinson Hyperlegible Next body text, and the glitch portrait. It keeps effects calm: a few drifting code lines, a faint letter layer and no page-wide glitch bursts.
+- **Dark** (default): neutral graphite with one infrared signal colour, cyan only for the RGB-split glitch, Familjen Grotesk headings and Atkinson Hyperlegible Next body text, and a graphite-graded portrait with a cyan and infrared rim light that the live glitch splits into red and cyan. It keeps effects calm: a few drifting code lines, a faint letter layer and no page-wide glitch bursts.
 - **NieR-style**: parchment colours, square panels, inverted menu highlights, sepia portrait.
 - **Steins;Gate-style**: washed-out watercolour paper with faded stains, heavy silhouette gears with square teeth that really mesh, worn down with a photocopy-like texture and shaded in three depths (the darkest ones look closest to the screen) over shaded paper (each pair turns in opposite directions at speeds set by their tooth counts), a grey ring gear with a ticking clock hand, debris drifting through empty space, a nixie-tube readout above the name and an illustrated watercolour portrait.
 

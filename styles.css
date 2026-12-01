@@ -499,17 +499,6 @@ button.nav-cta { border: 0; cursor: pointer; }
 .hero-media img { display: block; width: 100%; height: auto; }
 .portrait-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
 .portrait-fx.is-active { visibility: visible; }
-/* the dark/light photo is framed tighter than the NieR and Steins;Gate portraits:
-   scale it so the head and shoulders match their size and height */
-:root:is([data-theme="dark"], [data-theme="light"]) .hero-media > :is(img, .portrait-fx) { transform: scale(.84); transform-origin: 50% 38%; }
-:root:is([data-theme="dark"], [data-theme="light"]) .hero-media {
-  -webkit-mask-image:
-    linear-gradient(to bottom, #000 0%, #000 44%, rgba(0, 0, 0, .5) 66%, transparent 88%),
-    linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
-  mask-image:
-    linear-gradient(to bottom, #000 0%, #000 44%, rgba(0, 0, 0, .5) 66%, transparent 88%),
-    linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
-}
 .gallery-item figcaption {
   padding: 12px 5px 2px;
   color: var(--muted);
