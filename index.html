@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/lenis.css">
   <link rel="stylesheet" href="styles.css">
   <script>
     (function () {
@@ -22,8 +23,12 @@
   </script>
   <script src="sound.js" defer></script>
   <script src="projects.js" defer></script>
+  <script src="vendor/gsap.min.js" defer></script>
+  <script src="vendor/ScrollTrigger.min.js" defer></script>
+  <script src="vendor/lenis.min.js" defer></script>
   <script src="script.js" defer></script>
   <script src="fx.js" defer></script>
+  <script src="motion.js" defer></script>
   <script src="ui.js" defer></script>
 </head>
 <body>
@@ -61,8 +66,8 @@
 
     <div class="hero wrap">
       <div class="hero-copy">
-        <span class="pill" data-build="draw type" data-name="status"><span class="dot"></span>Available for new projects</span>
-        <h1 class="hero-title" data-build="type">Your Name</h1>
+        <span class="pill" data-build="draw type" data-name="status"><span class="dot"></span><span class="shine">Available for new projects</span></span>
+        <h1 class="hero-title" data-build="type" data-kern>Your Name</h1>
         <p class="hero-role" data-build="type">Your Role / Title — based in Your City</p>
         <p class="hero-intro" data-build="type">A short introduction goes here. Say what you do, who you do it for, and what makes your work different in two or three sentences.</p>
         <div class="hero-actions">
@@ -77,18 +82,21 @@
 
     <div class="stats wrap">
       <div class="stat" data-build="draw" data-name="stat-01">
-        <strong data-build="type">00+</strong>
+        <strong data-build="count">00+</strong>
         <span data-build="type">Years of experience</span>
       </div>
       <div class="stat" data-build="draw" data-name="stat-02">
-        <strong data-build="type">00</strong>
+        <strong data-build="count">00</strong>
         <span data-build="type">Projects shipped</span>
       </div>
       <div class="stat" data-build="draw" data-name="stat-03">
-        <strong data-build="type">00</strong>
+        <strong data-build="count">00</strong>
         <span data-build="type">Happy clients</span>
       </div>
     </div>
+
+    <!-- Glitching-letters background, drawn in by a bot (see motion.js) -->
+    <canvas class="letter-glitch" data-build="draw" data-name="bg/letter-glitch" aria-hidden="true"></canvas>
   </header>
 
   <main>
@@ -119,6 +127,8 @@
           </div>
         </div>
       </div>
+      <!-- Skills band: filled from the skill tags above, speeds up as you scroll (see motion.js) -->
+      <div class="marquee" data-build="draw" data-name="skills-band" aria-hidden="true"><div class="marquee-track"></div></div>
     </section>
 
     <!-- ============================ WORK ============================ -->
@@ -193,11 +203,17 @@
   </main>
 
   <!-- Live "session" widget, scroll hint and the layer the bot cursors live on -->
-  <div class="session" id="session" aria-live="polite">
+  <div class="session" id="session">
+    <div class="build-log" id="build-log" hidden>
+      <div class="build-log-head"><span>Build log</span><span class="build-log-pct">0%</span></div>
+      <ol class="build-log-list"></ol>
+    </div>
     <div class="session-avatars"></div>
-    <div class="session-status"></div>
+    <div class="session-status" aria-live="polite"></div>
+    <button type="button" class="session-log" aria-expanded="false" aria-controls="build-log" title="Show build log">Log</button>
     <button type="button" class="session-skip">Skip</button>
   </div>
+  <div class="build-progress" aria-hidden="true"><i></i></div>
   <div class="scroll-hint" id="scroll-hint">Scroll to keep building <span aria-hidden="true">↓</span></div>
   <div id="bot-layer" aria-hidden="true"></div>
 </body>

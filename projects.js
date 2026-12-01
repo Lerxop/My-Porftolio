@@ -137,7 +137,7 @@ window.PROJECTS = [
   const grid = document.getElementById('work-grid');
   if (grid) {
     grid.innerHTML = projects.map((p, i) => `
-      <article class="card project${i % 4 === 0 || i % 4 === 3 ? ' wide' : ''}" data-build="draw" data-name="${esc(p.id)}">
+      <article class="card project${i % 4 === 0 || i % 4 === 3 ? ' wide' : ''}" data-section="${esc(p.title)}" data-build="draw" data-name="${esc(p.id)}">
         ${media(p.cover, 'cover image', 'project-media', 'cover')}
         <div class="project-body">
           <span class="project-meta" data-build="type">${esc(p.category)} · ${esc(p.year)}</span>
@@ -163,7 +163,7 @@ window.PROJECTS = [
     <div class="wrap case-hero">
       <a class="back" href="index.html#work" data-build="type">← All work</a>
       <span class="eyebrow" data-build="type">${esc(p.category)} · ${esc(p.year)}</span>
-      <h1 class="case-title" data-build="type">${esc(p.title)}</h1>
+      <h1 class="case-title" data-build="type" data-kern>${esc(p.title)}</h1>
       <p class="case-summary" data-build="type">${esc(p.summary)}</p>
       <dl class="case-meta" data-build="draw" data-name="meta">
         <div><dt data-build="type">Role</dt><dd data-build="type">${esc(p.role)}</dd></div>
@@ -215,7 +215,7 @@ window.PROJECTS = [
         <div class="stats case-stats">
           ${p.results.map((r, i) => `
             <div class="stat" data-build="draw" data-name="result-0${i + 1}">
-              <strong data-build="type">${esc(r.value)}</strong>
+              <strong data-build="count">${esc(r.value)}</strong>
               <span data-build="type">${esc(r.label)}</span>
             </div>`).join('')}
         </div>

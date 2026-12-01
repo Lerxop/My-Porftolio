@@ -38,7 +38,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
 
-html { scroll-behavior: smooth; }
+html:not(.lenis) { scroll-behavior: smooth; }
 
 body {
   position: relative;
@@ -136,6 +136,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
 /* ---------- Hero ---------- */
 
 .hero-section {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -653,6 +654,10 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
 
 .ch { opacity: 0; }
 .ch.on { opacity: 1; transition: opacity .08s linear; }
+.ch.scr { color: var(--glitch-cyan); text-shadow: 1px 0 var(--glitch-red); }
+.js-build [data-build~="count"]:not(.built) { visibility: hidden; }
+.js-build .hero-title[data-kern]:not(.kerned),
+.js-build .case-title[data-kern]:not(.kerned) { letter-spacing: 0.01em; }
 
 #bot-layer {
   position: absolute;
@@ -676,6 +681,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
 .bot.idle .bot-inner { animation: float 3.4s ease-in-out infinite; animation-delay: var(--delay, 0s); }
 
 .bot .arrow {
+  transform-origin: 3px 2px;
+  transition: transform .12s ease-out;
   position: absolute;
   left: -3px;
   top: -2px;
@@ -844,6 +851,243 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
   cursor: pointer;
 }
 .session-skip[hidden] { display: none; }
+.session-status { flex: 1 1 auto; min-width: 0; }
+.session-log {
+  flex: none;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px/1 var(--font-body);
+  cursor: pointer;
+}
+.session-log[aria-expanded="true"] { border-color: var(--ink); }
+
+/* Live build log (opens above the session widget) */
+.build-log {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .5);
+  font: 400 12px/1.45 var(--font-mono);
+}
+.build-log[hidden] { display: none; }
+.build-log-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.build-log-pct { color: var(--ink); }
+.build-log-list {
+  max-height: 200px;
+  margin: 0;
+  padding: 8px 12px 10px;
+  overflow-y: auto;
+  list-style: none;
+  overscroll-behavior: contain;
+}
+.build-log-list li {
+  overflow: hidden;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  animation: log-in .3s ease;
+}
+.build-log-list li + li { margin-top: 3px; }
+.build-log-list li > i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--c, var(--line));
+  vertical-align: 1px;
+}
+.build-log-list b { font-weight: 500; }
+.build-log-list code, .build-log-list q { color: var(--ink); font: inherit; }
+.build-log-list li.chat q { font-style: italic; }
+.build-log-list li.sec { margin-top: 7px; color: var(--ink); }
+.build-log-list li.done { color: var(--live); }
+@keyframes log-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+
+/* Thin page-wide progress bar while the bots build */
+.build-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  height: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .6s ease;
+}
+.build-progress.show { opacity: 1; }
+.build-progress i {
+  display: block;
+  width: var(--p, 0%);
+  height: 100%;
+  background: linear-gradient(90deg, #ff4f2e, #2f6bff, #0e9f6e, #8b5cf6, #d9468f, #c27c0e);
+  box-shadow: 0 0 10px rgba(8, 247, 254, .45);
+  transition: width .35s ease;
+}
+
+/* Deploy finale */
+.deploy-btn {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 32px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 600 19px/1 var(--font-display);
+  white-space: nowrap;
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--ink) 12%, transparent), 0 24px 60px -18px rgba(8, 247, 254, .55);
+  opacity: 0;
+  transition: opacity .35s ease, transform .35s cubic-bezier(.3, 1.6, .5, 1), background-color .3s ease, color .3s ease;
+}
+.deploy-btn.built { opacity: 1; }
+.deploy-btn.pressed { transform: scale(.92); }
+.deploy-btn.live { background: var(--live); color: #04160d; }
+.deploy-btn.fade { opacity: 0; transform: translateY(-12px) scale(.92); }
+
+.toast {
+  position: fixed;
+  top: 22px;
+  left: 50%;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: 500 14px/1 var(--font-body);
+  white-space: nowrap;
+  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, .55);
+  opacity: 0;
+  transform: translate(-50%, -16px);
+  transition: opacity .35s ease, transform .35s cubic-bezier(.3, 1.4, .5, 1);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--live);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--live) 25%, transparent);
+}
+.confetti { position: fixed; inset: 0; z-index: 66; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; width: 8px; height: 13px; margin: -6px 0 0 -4px; }
+
+/* =========================================================
+   Motion pieces (motion.js)
+   ========================================================= */
+
+/* Hero title letters, split once built so they can scatter on scroll */
+.xw { display: inline-block; white-space: nowrap; }
+.xc { display: inline-block; will-change: transform, opacity, filter; }
+
+/* Shimmering availability badge (after the bot has typed it) */
+.pill:not(.split) .shine {
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--ink) 62%, var(--bg)) 0%,
+    color-mix(in srgb, var(--ink) 62%, var(--bg)) 38%,
+    var(--ink) 47%, var(--glitch-cyan) 50%, var(--ink) 53%,
+    color-mix(in srgb, var(--ink) 62%, var(--bg)) 62%,
+    color-mix(in srgb, var(--ink) 62%, var(--bg)) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 3.4s linear infinite;
+}
+@keyframes shine {
+  from { background-position: 100% 0; }
+  to { background-position: -150% 0; }
+}
+
+/* Glitching letters behind the hero */
+.letter-glitch {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16%, #000 62%, transparent 100%);
+}
+
+/* Skills band */
+.marquee {
+  width: 104vw;
+  margin: 110px 0 0 -2vw;
+  padding: 22px 0;
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  background: var(--card);
+  transform: rotate(-1.5deg);
+}
+.marquee-track {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  width: max-content;
+  white-space: nowrap;
+  font: 600 clamp(28px, 4vw, 54px)/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+  will-change: transform;
+}
+.marquee-track i { font-style: normal; font-size: .5em; color: var(--muted); }
+.marquee-track .outline { color: transparent; -webkit-text-stroke: 1.2px var(--ink); }
+
+/* Selected work, sideways (desktop) */
+#work.is-sideways {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  padding-block: 64px 48px;
+  overflow: hidden;
+}
+#work.is-sideways .section-head { margin-bottom: 32px; }
+#work.is-sideways .work-grid { display: flex; gap: 24px; will-change: transform; }
+#work.is-sideways .project { flex: 0 0 auto; width: clamp(360px, 36vw, 520px); }
+#work.is-sideways .project.wide { width: clamp(460px, 48vw, 700px); }
+#work.is-sideways .project-media { height: clamp(200px, 33vh, 360px); }
+.work-progress {
+  height: 2px;
+  margin-top: 32px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+.work-progress i {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
 
 /* Scroll hint */
 .scroll-hint {
@@ -1055,4 +1299,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 430px) {
+  .session-avatars { display: none; }
 }

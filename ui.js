@@ -84,7 +84,7 @@ const GOATCOUNTER_CODE = '';
           <span class="term-title">guest@portfolio: ~</span>
           <button type="button" class="term-close" aria-label="Close terminal">esc</button>
         </div>
-        <div class="term-out" aria-live="polite"></div>
+        <div class="term-out" aria-live="polite" data-lenis-prevent></div>
         <form class="term-line" autocomplete="off">
           <label class="term-prompt" for="term-input">guest@portfolio:~$</label>
           <input id="term-input" class="term-input" spellcheck="false" autocapitalize="off" autocomplete="off">
@@ -272,11 +272,21 @@ const GOATCOUNTER_CODE = '';
       cd: {
         about: 'jump to a section, e.g. cd work',
         run(arg) {
-          if (!arg || arg === '~' || arg === '/') { close(); scrollTo({ top: 0, behavior: 'smooth' }); return; }
+          const scrollTo = t => (window.lenis ? window.lenis.scrollTo(t, { duration: 1.4 }) : (t === 0 ? window.scrollTo({ top: 0, behavior: 'smooth' }) : t.scrollIntoView({ behavior: 'smooth' })));
+          if (!arg || arg === '~' || arg === '/') { close(); scrollTo(0); return; }
           const target = [...document.querySelectorAll('[data-section]')].find(s => s.dataset.section.toLowerCase() === arg.toLowerCase());
           if (!target) return text(`cd: no such section: ${arg}`, 'err');
           close();
-          target.scrollIntoView({ behavior: 'smooth' });
+          setTimeout(() => scrollTo(target), 220);
+        },
+      },
+      deploy: {
+        about: 'ship it (again)',
+        async run() {
+          if (!window.Crew) return text('no crew available', 'err');
+          close();
+          const ok = await window.Crew.deploy();
+          if (!ok) { open(); text('the crew is busy or off duty — try again after the build', 'err'); }
         },
       },
       home: { about: 'go to the home page', run() { go('index.html'); } },
@@ -315,6 +325,7 @@ const GOATCOUNTER_CODE = '';
       el.hidden = false;
       requestAnimationFrame(() => el.classList.add('show'));
       document.dispatchEvent(new CustomEvent('terminal', { detail: true }));
+      if (window.lenis) window.lenis.stop();
       if (!greeted) { greet(); greeted = true; }
       sfx('blip');
       track('term/open');
@@ -326,6 +337,7 @@ const GOATCOUNTER_CODE = '';
       if (el.hidden) return;
       el.classList.remove('show');
       document.dispatchEvent(new CustomEvent('terminal', { detail: false }));
+      if (window.lenis) window.lenis.start();
       sfx('blip');
       setTimeout(() => { el.hidden = true; }, 200);
       if (lastFocus && lastFocus.focus) lastFocus.focus();

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-build-speed="1.7" data-intro="quick">
+<html lang="en" data-build-speed="1.7" data-intro="quick" data-finale="off">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/lenis.css">
   <link rel="stylesheet" href="styles.css">
   <script>
     (function () {
@@ -22,8 +23,12 @@
   </script>
   <script src="sound.js" defer></script>
   <script src="projects.js" defer></script>
+  <script src="vendor/gsap.min.js" defer></script>
+  <script src="vendor/ScrollTrigger.min.js" defer></script>
+  <script src="vendor/lenis.min.js" defer></script>
   <script src="script.js" defer></script>
   <script src="fx.js" defer></script>
+  <script src="motion.js" defer></script>
   <script src="ui.js" defer></script>
 </head>
 <body>
@@ -67,11 +72,17 @@
   <main id="case-study"></main>
 
   <!-- Live "session" widget, scroll hint and the layer the bot cursors live on -->
-  <div class="session" id="session" aria-live="polite">
+  <div class="session" id="session">
+    <div class="build-log" id="build-log" hidden>
+      <div class="build-log-head"><span>Build log</span><span class="build-log-pct">0%</span></div>
+      <ol class="build-log-list"></ol>
+    </div>
     <div class="session-avatars"></div>
-    <div class="session-status"></div>
+    <div class="session-status" aria-live="polite"></div>
+    <button type="button" class="session-log" aria-expanded="false" aria-controls="build-log" title="Show build log">Log</button>
     <button type="button" class="session-skip">Skip</button>
   </div>
+  <div class="build-progress" aria-hidden="true"><i></i></div>
   <div class="scroll-hint" id="scroll-hint">Scroll to keep building <span aria-hidden="true">↓</span></div>
   <div id="bot-layer" aria-hidden="true"></div>
 </body>
