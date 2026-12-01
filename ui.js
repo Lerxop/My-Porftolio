@@ -8,9 +8,7 @@
      1. Sign up at https://www.goatcounter.com and pick a code,
         e.g. "yourname" → yourname.goatcounter.com
      2. Put that code here.
-   Clicks on anything with data-track="..." (projects, résumé,
-   socials, email) are counted as events, so you can see which
-   projects people open. */
+   Clicks on anything with data-track="..." are counted as events. */
 const GOATCOUNTER_CODE = '';
 
 (() => {
@@ -18,6 +16,18 @@ const GOATCOUNTER_CODE = '';
 
   const root = document.documentElement;
   const sfx = name => { if (window.SFX) window.SFX[name](); };
+
+  const visitorCount = document.querySelector('[data-visitor-count]');
+  if (visitorCount && /^https?:$/.test(location.protocol)) {
+    fetch('api/visitors', { method: 'POST', cache: 'no-store' })
+      .then(response => response.ok ? response.json() : null)
+      .then(result => {
+        if (!Number.isSafeInteger(result?.count) || result.count < 0) return;
+        visitorCount.querySelector('strong').textContent = new Intl.NumberFormat().format(result.count);
+        visitorCount.hidden = false;
+      })
+      .catch(() => { /* Static hosting may not provide a counter endpoint. */ });
+  }
 
   /* =======================================================
      Stats
@@ -46,7 +56,7 @@ const GOATCOUNTER_CODE = '';
   function setTheme(theme) {
     root.dataset.theme = theme === 'light' ? 'light' : 'dark';
     try { localStorage.setItem('theme', root.dataset.theme); } catch (e) { /* ignore */ }
-    if (themeMeta) themeMeta.content = root.dataset.theme === 'light' ? '#fafafa' : '#050506';
+    if (themeMeta) themeMeta.content = root.dataset.theme === 'light' ? '#f7f8fc' : '#02050e';
     return root.dataset.theme;
   }
   setTheme(root.dataset.theme);
@@ -118,6 +128,7 @@ const GOATCOUNTER_CODE = '';
     async function home() {
       if (document.querySelector('.hero-title')) return document;
       if (homeDoc) return homeDoc;
+      if (location.protocol === 'file:') return null;
       try {
         const res = await fetch('index.html');
         homeDoc = new DOMParser().parseFromString(await res.text(), 'text/html');
@@ -187,40 +198,15 @@ const GOATCOUNTER_CODE = '';
           go(`project.html?p=${encodeURIComponent(p.id)}`);
         },
       },
-      experience: {
-        about: 'where I have worked',
-        async run() {
-          const doc = await home();
-          if (!doc) return dim('open the home page to read this');
-          doc.querySelectorAll('.job').forEach(j => {
-            print(`<span class="k">${esc(read(j, '.job-years'))}</span>  <span class="hl">${esc(read(j, 'h3'))}</span> @ ${esc(read(j, '.job-company'))}`);
-          });
-        },
-      },
       contact: {
-        about: 'how to reach me',
+        about: 'email and social profiles',
         async run() {
           const doc = await home();
           if (!doc) return dim('open the home page to read this');
-          const mail = doc.querySelector('.contact-email');
-          if (mail) print(`<span class="k">email     </span><a href="${esc(mail.getAttribute('href'))}" data-track="term/email">${esc(mail.textContent.trim())}</a>`);
-          doc.querySelectorAll('.socials a').forEach(a => {
-            const name = a.textContent.trim();
-            print(`<span class="k">${esc(name.toLowerCase().padEnd(10))}</span><a href="${esc(a.getAttribute('href'))}" target="_blank" rel="noopener" data-track="term/social/${esc(name)}">${esc(a.getAttribute('href'))}</a>`);
+          doc.querySelectorAll('#contact a').forEach(link => {
+            const external = link.target === '_blank' ? ' target="_blank" rel="noopener"' : '';
+            print(`<a href="${esc(link.getAttribute('href'))}"${external}>${esc(link.textContent.trim())}</a>`);
           });
-        },
-      },
-      resume: {
-        about: 'download my CV',
-        run() {
-          text('downloading résumé…', 'ok');
-          track('term/resume');
-          const a = document.createElement('a');
-          a.href = 'assets/resume.pdf';
-          a.download = 'Your-Name-Resume.pdf';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
         },
       },
       theme: {
@@ -305,7 +291,7 @@ const GOATCOUNTER_CODE = '';
     }
 
     function greet() {
-      print('<pre class="term-banner">┌─────────────────────────────────┐\n│   p o r t f o l i o   v1.0      │\n│   built live by 12 bots         │\n└─────────────────────────────────┘</pre>');
+      print('<pre class="term-banner">┌─────────────────────────────────┐\n│   p o r t f o l i o   v1.0      │\n│   built live by 5 bots          │\n└─────────────────────────────────┘</pre>');
       text('Welcome. Type "help" to see what you can do.');
       gap();
     }

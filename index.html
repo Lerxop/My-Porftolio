@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your Name — Portfolio</title>
-  <meta name="description" content="Portfolio of Your Name.">
-  <meta name="theme-color" content="#050506">
+  <title>Malik AlDahleh — Desktop, mobile &amp; web apps</title>
+  <meta name="description" content="Explore Malik AlDahleh’s software projects across Windows desktop, Flutter mobile apps, and the web.">
+  <meta name="theme-color" content="#02050e">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -40,13 +40,13 @@
 
   <!-- ============================ HERO ============================ -->
   <header class="section hero-section" id="top" data-section="Hero">
-    <nav class="nav" data-build="draw" data-name="nav">
-      <a href="#top" class="logo" data-build="draw" data-name="logo">YN</a>
+    <nav class="nav" aria-label="Main navigation" data-build="draw" data-name="nav">
+      <a href="#top" class="logo" aria-label="Malik AlDahleh, back to top" data-build="draw" data-name="logo">M</a>
       <ul class="nav-links">
         <li><a href="#about" data-build="type">About</a></li>
         <li><a href="#work" data-build="type">Work</a></li>
-        <li><a href="#experience" data-build="type">Experience</a></li>
-        <li><a href="#contact" data-build="type">Contact</a></li>
+        <li class="nav-mobile"><a href="#certificates" data-build="type">Certificates</a></li>
+        <li class="nav-mobile"><a href="#contact" data-build="type">Contact</a></li>
       </ul>
       <div class="nav-end">
         <div class="nav-tools">
@@ -60,39 +60,23 @@
             <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
           </button>
         </div>
-        <a href="assets/resume.pdf" download="Your-Name-Resume.pdf" class="btn btn-small" data-build="draw type" data-name="nav/cta" data-track="resume">Résumé</a>
       </div>
     </nav>
 
     <div class="hero wrap">
       <div class="hero-copy">
-        <span class="pill" data-build="draw type" data-name="status"><span class="dot"></span><span class="shine">Available for new projects</span></span>
-        <h1 class="hero-title" data-build="type" data-kern>Your Name</h1>
-        <p class="hero-role" data-build="type">Your Role / Title — based in Your City</p>
-        <p class="hero-intro" data-build="type">A short introduction goes here. Say what you do, who you do it for, and what makes your work different in two or three sentences.</p>
+        <h1 class="hero-title" data-build="type" data-kern>Malik AlDahleh</h1>
+        <p class="hero-role" data-build="type">Fourth-year Computer Engineering student at Kuwait University</p>
+        <p class="hero-intro" data-build="type">I build interactive software for desktop, mobile, and the web.</p>
         <div class="hero-actions">
           <a href="#work" class="btn" data-build="draw type" data-name="btn/primary">View my work</a>
           <a href="#contact" class="btn btn-ghost" data-build="draw type" data-name="btn/secondary">Get in touch</a>
         </div>
       </div>
-      <figure class="hero-media ph" data-build="draw" data-name="portrait">
-        <figcaption class="ph-label">portrait · 4:5</figcaption>
+      <figure class="hero-media" data-build="draw" data-name="portrait">
+        <img src="assets/portrait/malik-glitch-portrait.png" alt="Portrait with cyan and magenta digital distortion" width="1024" height="1536" fetchpriority="high">
+        <canvas class="portrait-fx" width="640" height="960" aria-hidden="true"></canvas>
       </figure>
-    </div>
-
-    <div class="stats wrap">
-      <div class="stat" data-build="draw" data-name="stat-01">
-        <strong data-build="count">00+</strong>
-        <span data-build="type">Years of experience</span>
-      </div>
-      <div class="stat" data-build="draw" data-name="stat-02">
-        <strong data-build="count">00</strong>
-        <span data-build="type">Projects shipped</span>
-      </div>
-      <div class="stat" data-build="draw" data-name="stat-03">
-        <strong data-build="count">00</strong>
-        <span data-build="type">Happy clients</span>
-      </div>
     </div>
 
     <!-- Glitching-letters background, drawn in by a bot (see motion.js) -->
@@ -104,25 +88,23 @@
     <section class="section" id="about" data-section="About">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow" data-build="type"><b>01</b> About</span>
-          <h2 data-build="type">A headline about how you think and work.</h2>
+          <span class="eyebrow" data-build="type">About</span>
+          <h2 data-build="type">From prototype to working demo</h2>
         </div>
         <div class="about-grid">
           <div class="about-text">
-            <p class="lead" data-build="type">Your opening paragraph goes here. A sentence or two about your background and what drives you.</p>
-            <p data-build="type">A second paragraph for more detail: the problems you like solving, the tools you reach for, and what you are learning next.</p>
+            <p class="lead" data-build="type">I build working prototypes that let people try an idea end to end. I’m drawn to projects where the interface shapes the experience, from a companion that lives on the desktop to a quiz friends can play together.</p>
+            <p data-build="type">I use Flutter for mobile, Electron for Windows, and JavaScript for the web. In Arabic-first and bilingual projects, I design the navigation and interactions to work in right-to-left layouts from the start.</p>
           </div>
           <div class="card skills" data-build="draw" data-name="skills">
             <h3 data-build="type">Skills &amp; tools</h3>
             <ul class="tags">
-              <li data-build="draw type" data-name="tag">Skill one</li>
-              <li data-build="draw type" data-name="tag">Skill two</li>
-              <li data-build="draw type" data-name="tag">Skill three</li>
-              <li data-build="draw type" data-name="tag">Skill four</li>
-              <li data-build="draw type" data-name="tag">Skill five</li>
-              <li data-build="draw type" data-name="tag">Skill six</li>
-              <li data-build="draw type" data-name="tag">Skill seven</li>
-              <li data-build="draw type" data-name="tag">Skill eight</li>
+              <li data-build="draw type" data-name="tag">Flutter &amp; Dart</li>
+              <li data-build="draw type" data-name="tag">JavaScript</li>
+              <li data-build="draw type" data-name="tag">HTML &amp; CSS</li>
+              <li data-build="draw type" data-name="tag">Electron</li>
+              <li data-build="draw type" data-name="tag">Interactive prototypes</li>
+              <li data-build="draw type" data-name="tag">Arabic RTL interfaces</li>
             </ul>
           </div>
         </div>
@@ -135,72 +117,71 @@
     <section class="section" id="work" data-section="Work">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow" data-build="type"><b>02</b> Selected work</span>
-          <h2 data-build="type">Projects you are proud of.</h2>
+          <h2 data-build="type">Selected work</h2>
         </div>
         <!-- Cards are generated from projects.js -->
         <div class="work-grid" id="work-grid"></div>
       </div>
     </section>
 
-    <!-- ============================ EXPERIENCE ============================ -->
-    <section class="section" id="experience" data-section="Experience">
+    <section class="section" id="certificates" data-section="Certificates" aria-labelledby="certificates-title">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow" data-build="type"><b>03</b> Experience</span>
-          <h2 data-build="type">Where you have worked.</h2>
+          <h2 id="certificates-title" data-build="type">Certificates</h2>
+          <p class="certificate-note" data-build="type">The workshop and IEEEXtreme images are digitally enhanced copies.</p>
         </div>
-        <ol class="timeline">
-          <li class="job" data-build="draw" data-name="role-01">
-            <span class="job-years" data-build="type">20XX — Now</span>
-            <div class="job-title">
-              <h3 data-build="type">Job title</h3>
-              <span class="job-company" data-build="type">Company name</span>
+        <div class="certificate-grid">
+          <a class="card certificate" href="assets/certificates/ai-automation-appreciation.png" target="_blank" rel="noopener" aria-labelledby="ai-certificate-title ai-certificate-link" data-build="draw" data-name="ai-automation-certificate">
+            <img src="assets/certificates/ai-automation-appreciation.png" alt="IEEE Computer Society Certificate of Appreciation for instructing the Build Your First AI Automation workshop" width="1448" height="1086" loading="lazy" decoding="async">
+            <div class="certificate-body">
+              <time class="eyebrow" datetime="2026-11-25" data-build="type">25 November 2026</time>
+              <h3 id="ai-certificate-title" data-build="type">Build Your First AI Automation</h3>
+              <p data-build="type">Instructor recognition from the IEEE Computer Society, Kuwait University Chapter</p>
+              <span class="certificate-link" id="ai-certificate-link" data-build="type">View full size <span aria-hidden="true">↗</span></span>
             </div>
-            <p data-build="type">A short description of what you did there and the impact you had.</p>
-          </li>
-          <li class="job" data-build="draw" data-name="role-02">
-            <span class="job-years" data-build="type">20XX — 20XX</span>
-            <div class="job-title">
-              <h3 data-build="type">Job title</h3>
-              <span class="job-company" data-build="type">Company name</span>
+          </a>
+          <a class="card certificate" href="assets/certificates/ieeextreme-20-participation.png" target="_blank" rel="noopener" aria-labelledby="ieee-certificate-title ieee-certificate-link" data-build="draw" data-name="ieeextreme-certificate">
+            <img src="assets/certificates/ieeextreme-20-participation.png" alt="Certificate of Participation in the IEEEXtreme 20.0 programming competition" width="1448" height="1086" loading="lazy" decoding="async">
+            <div class="certificate-body">
+              <time class="eyebrow" datetime="2026-10-31" data-build="type">31 October 2026</time>
+              <h3 id="ieee-certificate-title" data-build="type">IEEEXtreme 20.0</h3>
+              <p data-build="type">Participant in the 24-hour programming competition at Kuwait Technical College</p>
+              <span class="certificate-link" id="ieee-certificate-link" data-build="type">View full size <span aria-hidden="true">↗</span></span>
             </div>
-            <p data-build="type">A short description of what you did there and the impact you had.</p>
-          </li>
-          <li class="job" data-build="draw" data-name="role-03">
-            <span class="job-years" data-build="type">20XX — 20XX</span>
-            <div class="job-title">
-              <h3 data-build="type">Job title</h3>
-              <span class="job-company" data-build="type">Company name</span>
+          </a>
+          <a class="card certificate" href="assets/certificates/ieee-volunteering-certificate.pdf" target="_blank" rel="noopener" aria-labelledby="volunteer-certificate-title volunteer-certificate-link" data-build="draw" data-name="volunteer-certificate">
+            <img src="assets/certificates/ieee-volunteering-preview.png" alt="IEEE Volunteering Certificate recognizing service as treasurer at Kuwait University, C16" width="1404" height="992" loading="lazy" decoding="async">
+            <div class="certificate-body">
+              <span class="eyebrow" data-build="type"><time datetime="2025-10">Oct 2025</time> – <time datetime="2026-07">Jul 2026</time></span>
+              <h3 id="volunteer-certificate-title" data-build="type">IEEE Volunteering Certificate</h3>
+              <p data-build="type">Treasurer at Kuwait University, C16</p>
+              <span class="certificate-link" id="volunteer-certificate-link" data-build="type">View PDF <span aria-hidden="true">↗</span></span>
             </div>
-            <p data-build="type">A short description of what you did there and the impact you had.</p>
-          </li>
-        </ol>
+          </a>
+        </div>
       </div>
     </section>
 
-    <!-- ============================ CONTACT + FOOTER ============================ -->
-    <div data-section="Contact">
-      <section class="section contact" id="contact">
-        <div class="wrap">
-          <span class="eyebrow" data-build="type"><b>04</b> Contact</span>
-          <h2 class="contact-title" data-build="type">Let’s build something together.</h2>
-          <a class="contact-email" href="mailto:your@email.com" data-build="type" data-track="email">your@email.com</a>
-          <ul class="socials">
-            <li><a href="#" class="btn btn-ghost" data-build="draw type" data-name="social" data-track="social/LinkedIn">LinkedIn</a></li>
-            <li><a href="#" class="btn btn-ghost" data-build="draw type" data-name="social" data-track="social/GitHub">GitHub</a></li>
-            <li><a href="#" class="btn btn-ghost" data-build="draw type" data-name="social" data-track="social/Dribbble">Dribbble</a></li>
-            <li><a href="#" class="btn btn-ghost" data-build="draw type" data-name="social" data-track="social/Instagram">Instagram</a></li>
+    <section class="section" id="contact" data-section="Contact" aria-labelledby="contact-title">
+      <div class="wrap">
+        <div class="card contact-card" data-build="draw" data-name="contact">
+          <div>
+            <h2 class="contact-title" id="contact-title" data-build="type">Get in touch</h2>
+            <a class="contact-email" href="mailto:malik.draggon@gmail.com" data-build="type" data-track="contact/email">malik.draggon@gmail.com</a>
+          </div>
+          <ul class="contact-profiles" aria-label="Social profiles">
+            <li><a class="btn btn-ghost" href="https://www.linkedin.com/in/malik-opatta-0916a8310/" target="_blank" rel="noopener" data-build="draw type" data-name="linkedin" data-track="contact/linkedin">LinkedIn</a></li>
+            <li><a class="btn btn-ghost" href="https://github.com/Lerxop" target="_blank" rel="noopener" data-build="draw type" data-name="github" data-track="contact/github">GitHub</a></li>
           </ul>
         </div>
-      </section>
-
-      <footer class="footer" data-build="draw" data-name="footer">
-        <span data-build="type">© 2026 Your Name</span>
-        <span data-build="type">Layout built live by bots.</span>
-      </footer>
-    </div>
+      </div>
+    </section>
   </main>
+  <footer class="footer" data-section="Footer" data-build="draw" data-name="footer">
+    <span data-build="type">© 2026 Malik AlDahleh</span>
+    <span data-visitor-count hidden>Visitors <strong></strong></span>
+    <a href="#top" data-build="type">Back to top ↑</a>
+  </footer>
 
   <!-- Live "session" widget, scroll hint and the layer the bot cursors live on -->
   <div class="session" id="session">

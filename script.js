@@ -31,22 +31,16 @@
 
   /* ---------- The crew ---------- */
   const CREW = [
-    { name: 'Kern-01',      color: '#ff4f2e', lines: ['kerning: tight ✓', 'type is set', 'leading looks perfect'] },
-    { name: 'Gridley',      color: '#2f6bff', lines: ['snapped to the grid', '12 columns, locked', 'aligned to 8pt ✓'] },
-    { name: 'Margo.exe',    color: '#0e9f6e', lines: ['margins balanced', 'whitespace is a feature', 'room to breathe ✓'] },
-    { name: 'Pixel_Pusher', color: '#8b5cf6', lines: ['nudged it 1px. happy now', 'pixel perfect', 'checked at 800% zoom'] },
-    { name: 'Flexbot',      color: '#d9468f', lines: ['justify-content: chef’s kiss', 'flex: 1 ✓', 'gap: 24px. trust me'] },
-    { name: 'Z-Index',      color: '#c27c0e', lines: ['layers sorted', 'z-index: 9999 (jk)', 'on top of it'] },
-    { name: 'Baseline',     color: '#0891b2', lines: ['on the baseline ✓', 'rhythm: 4px', 'vertically aligned'] },
-    { name: 'Hexa',         color: '#a3e635', text: '#0b0d07', lines: ['#hex codes checked', 'contrast AA ✓', 'colors on brand'] },
-    { name: 'Rem.bot',      color: '#6366f1', lines: ['1rem = 16px ✓', 'scales nicely', 'responsive ✓'] },
-    { name: 'Aria',         color: '#f43f5e', lines: ['alt text ready', 'focus rings ✓', 'screen-reader friendly'] },
-    { name: 'Viewport',     color: '#facc15', text: '#141003', lines: ['mobile looks great', 'no horizontal scroll ✓', 'fits every screen'] },
-    { name: 'Padding-ton',  color: '#14b8a6', lines: ['padding: 24px ✓', 'cozy, not cramped', 'inner space sorted'] },
+    // Colours follow the portrait's magenta / cyan / violet palette
+    { name: 'Kern-01',      color: '#ff3fb4', text: '#1a0211', lines: ['kerning: tight ✓', 'type is set', 'leading looks perfect'] },
+    { name: 'Gridley',      color: '#22d3ee', text: '#021317', lines: ['snapped to the grid', '12 columns, locked', 'aligned to 8pt ✓'] },
+    { name: 'Margo.exe',    color: '#8b5cf6', lines: ['margins balanced', 'whitespace is a feature', 'room to breathe ✓'] },
+    { name: 'Pixel_Pusher', color: '#3b82f6', lines: ['nudged it 1px. happy now', 'pixel perfect', 'checked at 800% zoom'] },
+    { name: 'Flexbot',      color: '#e879f9', text: '#1d0420', lines: ['justify-content: chef’s kiss', 'flex: 1 ✓', 'gap: 24px. trust me'] },
   ];
 
   const INTRO_LINE = 'alright crew — let’s build this ✨';
-  const FINAL_LINE = 'all yours — add your info ✍️';
+  const FINAL_LINE = 'all yours — explore the work ✨';
   const CLICK_LINES = [
     'hey, that tickles', 'I’m on a break ☕', 'psst… press ~', 'beep boop', 'you found me 👀',
     'hire this human!', 'I built that in 0.4s', 'ask Gridley, he did that part', 'not a button. or is it?',
@@ -76,13 +70,12 @@
 
   const params = new URLSearchParams(location.search);
   const instant = params.has('skip') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // How fast the bots work (1 = the original speed). The page's data-build-speed is
-  // multiplied by BUILD_BOOST for everything in a section's build (chat, drawing, typing,
-  // counting, kerning). The bots joining and gliding into their poses use MOVE_PACE instead,
-  // so those moments stay visible. Raise either number to go faster.
+  // The base pace applies to every page. Case studies can adjust it with data-build-speed.
+  // Section work runs faster than the intro and the bots' final poses.
+  const DEFAULT_BUILD_SPEED = 0.75;
   const BUILD_BOOST = 8;
   const MOVE_PACE = 3;
-  const BASE_SPEED = parseFloat(root.dataset.buildSpeed) || 1;
+  const BASE_SPEED = DEFAULT_BUILD_SPEED * (parseFloat(root.dataset.buildSpeed) || 1);
   let SPEED = BASE_SPEED * BUILD_BOOST;
   // Run a stretch of the show at a different pace (multiple of the page's base speed)
   async function atPace(mult, fn) {
@@ -947,7 +940,7 @@
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   window.scrollTo(0, 0);
 
-  const crew = innerWidth < 640 ? CREW.slice(0, 6) : CREW;
+  const crew = innerWidth < 640 ? CREW.slice(0, 3) : CREW;
   crew.forEach((cfg, i) => bots.push(new Bot(cfg, i)));
   setupMouse();
 

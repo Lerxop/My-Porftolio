@@ -58,6 +58,7 @@
   function splitChars(el) {
     if (el.dataset.scatter) return [];
     el.dataset.scatter = '1';
+    el.setAttribute('aria-label', el.textContent.trim());
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -205,18 +206,19 @@
   function letterGlitch(canvas) {
     const ctx = canvas.getContext('2d');
     const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$&*()-_+=/[]{};:<>';
-    // mostly the page accent, with the odd red glitch
-    let COLORS = ['#67e8f9', '#67e8f9', '#67e8f9', '#ff2e63'];
+    // the page's magenta and cyan, like the portrait
+    let COLORS = ['#ff3fb4', '#ff3fb4', '#22d3ee', '#22d3ee'];
     const CW = 11, CH = 19;
     let cols = 0, rows = 0, cells = [], active = [], w = 0, h = 0, dpr = 1;
-    let base = '#a1a1aa';
+    let base = '#a8b0c9';
     let running = true;
 
     const readBase = () => {
       const cs = getComputedStyle(root);
       base = cs.getPropertyValue('--muted').trim() || base;
       const accent = cs.getPropertyValue('--accent').trim();
-      if (accent) COLORS = [accent, accent, accent, '#ff2e63'];
+      const accent2 = cs.getPropertyValue('--accent-2').trim();
+      if (accent && accent2) COLORS = [accent, accent, accent2, accent2];
     };
 
     function drawCell(i) {

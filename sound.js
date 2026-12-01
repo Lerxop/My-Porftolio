@@ -38,7 +38,7 @@ window.SFX = (() => {
   addEventListener('pointerdown', wake, { passive: true });
   addEventListener('keydown', wake);
 
-  // Keep it from turning into noise when a dozen bots work at once
+  // Keep it from turning into noise when several bots work at once
   function ready(minGap = 18) {
     if (!enabled || !ctx || ctx.state !== 'running') return false;
     const now = performance.now();

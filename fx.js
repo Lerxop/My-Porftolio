@@ -39,7 +39,7 @@
     'border-radius: 999px;',
     '>>> 404: boring layout not found',
   ];
-  const COLORS = ['#ff4f2e', '#2f6bff', '#22c47a', '#8b5cf6', '#d9468f', '#e0a100', '#08f7fe'];
+  const COLORS = ['#ff3fb4', '#22d3ee', '#c084fc', '#38bdf8'];
   const GLYPHS = '!<>-_\\/[]{}=+*^?#$%&01';
   const ERRORS = ['SYS_GLITCH', 'FRAME DROP', 'buffer overflow', 'NaN px', 'SEGFAULT 0x0', 'render()'];
 
@@ -47,7 +47,8 @@
   const glitchLayer = document.querySelector('.glitch-fx');
   if (!codeLayer || !glitchLayer) return;
 
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = motionPreference.matches;
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -174,6 +175,199 @@
     line.live(i * rand(250, 550));
   }
 
+  /* ---------- Portrait signal distortion ----------
+     Runs continuously while the portrait is on screen:
+     - torn strips of the photo that drift up/down and slide sideways,
+       split into red and cyan channels
+     - a rolling scan line and flickering pixel blocks
+     - every second or two, a short burst of bigger tears and a full-image
+       colour split; page-wide glitch bursts and hovering also trigger one */
+  function setupPortraitGlitch() {
+    const canvas = document.querySelector('.portrait-fx');
+    const context = canvas?.getContext('2d');
+    if (!context) return;
+
+    const figure = canvas.parentElement;
+    const image = figure.querySelector('img');
+    const { width, height } = canvas;
+    const BG = '#030710';
+    const STRIPS = 5;
+    const strengths = [0.8, 1.5, 0.7, 1.1, 0.35];
+    let red;
+    let cyan;
+    let strips = [];
+    let running = false;
+    let onScreen = true;
+    let last = 0;
+    let start = 0;
+    let burstAt = -1e9;
+    let nextAuto = 0;
+
+    function channelMask(color) {
+      const channel = document.createElement('canvas');
+      channel.width = width;
+      channel.height = height;
+      const pixels = channel.getContext('2d');
+      pixels.drawImage(image, 0, 0, width, height);
+      pixels.globalCompositeOperation = 'multiply';
+      pixels.fillStyle = color;
+      pixels.fillRect(0, 0, width, height);
+      // keep the photo's own transparency (otherwise see-through pixels turn solid red/cyan → white bars)
+      pixels.globalCompositeOperation = 'destination-in';
+      pixels.drawImage(image, 0, 0, width, height);
+      return channel;
+    }
+
+    // One horizontal strip of the photo, shifted sideways with its colour channels pulled apart
+    function band(top, bandHeight, left, bandWidth, shift, separation) {
+      if (bandHeight < 1 || bandWidth < 1) return;
+      context.save();
+      context.beginPath();
+      context.rect(left, top, bandWidth, bandHeight);
+      context.clip();
+      // dark base only where the photo itself is opaque
+      context.drawImage(image, 0, 0, width, height);
+      context.globalCompositeOperation = 'source-atop';
+      context.fillStyle = BG;
+      context.fillRect(left, top, bandWidth, bandHeight);
+      context.globalCompositeOperation = 'lighter';
+      context.drawImage(red, 0, top, width, bandHeight, shift - separation, top, width, bandHeight);
+      context.drawImage(cyan, 0, top, width, bandHeight, shift + separation, top, width, bandHeight);
+      context.restore();
+    }
+
+    function newStrip() {
+      const left = rand(0, width * .35);
+      return {
+        y: rand(height * .04, height * .9),
+        h: rand(2, 14),
+        left,
+        w: rand(width * .3, width - left),
+        drift: rand(-1.6, 1.6),         // px per frame, up or down
+        amp: rand(6, 30),               // how far it slides sideways
+        speed: rand(.004, .014),
+        phase: rand(0, Math.PI * 2),
+        sep: rand(1.5, 5),
+        life: rand(25, 110),            // frames before it jumps elsewhere
+      };
+    }
+
+    function tears(strength) {
+      for (let i = 0; i < 7; i++) {
+        const top = Math.floor(rand(height * .06, height * .94));
+        const bandHeight = Math.ceil(rand(3, 27) * strength);
+        const left = Math.floor(rand(0, width * .42));
+        const bandWidth = Math.floor(rand(width * .2, width - left));
+        const tear = Math.round((Math.random() < .5 ? -1 : 1) * rand(16, 58) * strength);
+        band(top, bandHeight, left, bandWidth, tear, Math.ceil(rand(3, 11) * strength));
+      }
+    }
+
+    function frame(now) {
+      if (!running) return;
+      requestAnimationFrame(frame);
+      if (now - last < 40) return; // ~25 fps keeps it crunchy and cheap
+      last = now;
+      const t = now - start;
+      context.clearRect(0, 0, width, height);
+
+      // drifting, sliding strips
+      strips = strips.map(s => {
+        s.y += s.drift;
+        s.life -= 1;
+        const kick = Math.random() < .06 ? rand(1.8, 3) : 1; // occasional hard jump
+        band(Math.round(s.y), Math.ceil(s.h), Math.floor(s.left), Math.floor(s.w), Math.round(Math.sin(t * s.speed + s.phase) * s.amp * kick), s.sep);
+        return s.life <= 0 || s.y < 0 || s.y > height ? newStrip() : s;
+      });
+
+      // flickering pixel blocks
+      const blocks = Math.random() < .35 ? Math.floor(rand(1, 4)) : 0;
+      for (let i = 0; i < blocks; i++) {
+        const bw = rand(18, 70), bh = rand(6, 26);
+        const bx = rand(0, width - bw), by = rand(height * .05, height * .85);
+        band(Math.round(by), Math.round(bh), Math.round(bx), Math.round(bw), Math.round(rand(-24, 24)), rand(2, 7));
+      }
+
+      // rolling scan line
+      const scanY = (t * .09) % (height + 60) - 30;
+      context.fillStyle = 'rgba(255, 255, 255, .07)';
+      context.fillRect(0, scanY, width, 2);
+      context.fillStyle = 'rgba(34, 211, 238, .05)';
+      context.fillRect(0, scanY + 2, width, 10);
+
+      // automatic burst every 1–2.6s
+      if (now >= nextAuto) {
+        burstAt = now;
+        nextAuto = now + rand(1000, 2600);
+      }
+      const burstFrame = Math.floor((now - burstAt) / 65);
+      if (burstFrame >= 0 && burstFrame < strengths.length) {
+        // on the strongest frames the whole photo splits into red and cyan copies
+        if (strengths[burstFrame] > 1) {
+          const off = Math.round(rand(3, 8) * strengths[burstFrame]);
+          context.save();
+          context.clearRect(0, 0, width, height);
+          context.drawImage(image, 0, 0, width, height);
+          context.globalCompositeOperation = 'source-atop';
+          context.fillStyle = BG;
+          context.fillRect(0, 0, width, height);
+          context.globalCompositeOperation = 'lighter';
+          context.drawImage(red, -off, 0);
+          context.drawImage(cyan, off, 0);
+          context.restore();
+        }
+        tears(strengths[burstFrame]);
+      }
+    }
+
+    function ready() {
+      return !motionPreference.matches && image.naturalWidth && figure.classList.contains('built');
+    }
+
+    function startLoop() {
+      if (running || !onScreen || document.hidden || !ready()) return;
+      red ??= channelMask('#ff0000');
+      cyan ??= channelMask('#00ffff');
+      if (!strips.length) strips = Array.from({ length: STRIPS }, newStrip);
+      running = true;
+      start = start || performance.now();
+      nextAuto = performance.now() + 400;
+      canvas.classList.add('is-active');
+      requestAnimationFrame(frame);
+    }
+
+    function stopLoop() {
+      running = false;
+      canvas.classList.remove('is-active');
+      context.clearRect(0, 0, width, height);
+    }
+
+    // a strong burst on demand (page glitch bursts, hover)
+    function play() {
+      if (!ready()) return;
+      startLoop();
+      burstAt = performance.now();
+    }
+
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      if (onScreen) startLoop(); else stopLoop();
+    }).observe(figure);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stopLoop() : startLoop()));
+    motionPreference.addEventListener?.('change', () => (motionPreference.matches ? stopLoop() : startLoop()));
+
+    const onReveal = () => setTimeout(startLoop, 280);
+    if (figure.classList.contains('built')) onReveal();
+    if (!image.complete) image.addEventListener('load', onReveal, { once: true });
+    document.addEventListener('section-built', event => {
+      if (event.detail.contains(figure)) onReveal();
+    });
+    figure.addEventListener('pointerenter', play);
+    return play;
+  }
+
+  const glitchPortrait = setupPortraitGlitch();
+
   /* ---------- Glitch bursts over the page ---------- */
   function bar() {
     const b = document.createElement('div');
@@ -213,6 +407,8 @@
   }
 
   async function burst(strong = false) {
+    if (motionPreference.matches) return;
+    glitchPortrait?.();
     if (window.SFX) window.SFX.glitch();
     const n = Math.floor(rand(1, 4)) + (strong ? 2 : 0);
     for (let i = 0; i < n; i++) {
