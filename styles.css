@@ -560,7 +560,12 @@ button.nav-cta { border: 0; cursor: pointer; }
   isolation: isolate;
 }
 .pcb-traces { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; overflow: visible; pointer-events: none; }
-.pcb-traces .trace { fill: none; stroke: var(--trace); stroke-width: 2; stroke-linejoin: round; transition: stroke .25s ease; }
+.pcb-traces .trace { fill: none; stroke: var(--trace); stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke .25s ease, stroke-dashoffset .8s cubic-bezier(.3, .7, .2, 1); }
+/* traces are drawn in from the chip to the core once the chip is installed */
+.pcb-traces .trace.on { stroke-dashoffset: 0; }
+.pcb-traces .pulse:not(.on) { visibility: hidden; }
+.pcb-traces .via { opacity: 0; transition: opacity .3s ease .5s; }
+.pcb-traces .via.on { opacity: 1; }
 .pcb-traces .pulse { fill: none; stroke: var(--signal); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 5 95; stroke-dashoffset: 100; opacity: .75; animation: pcb-pulse 3s linear infinite; }
 .pcb-traces .trace.hot { stroke: color-mix(in srgb, var(--signal) 70%, transparent); }
 .pcb-traces .pulse.hot { opacity: 1; stroke-width: 3; animation-duration: 1.1s !important; filter: drop-shadow(0 0 4px var(--signal)); }
@@ -684,6 +689,7 @@ button.nav-cta { border: 0; cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pcb-traces .pulse { animation: none; opacity: 0; }
+  .pcb-traces .trace, .pcb-traces .via { transition: none; }
   .chip { transition: none; }
 }
 :root[data-theme="nier"] .pcb { --board: var(--card); --chip: var(--ink); --chip-ink: var(--bg); --chip-sub: color-mix(in srgb, var(--bg) 78%, transparent); --chip-line: var(--ink); --signal: var(--ink); --trace: color-mix(in srgb, var(--ink) 45%, transparent); --pin: color-mix(in srgb, var(--ink) 70%, transparent); border-radius: 0; }

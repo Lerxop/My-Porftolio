@@ -144,8 +144,9 @@ window.PROJECTS = [
       let out = '';
       const vias = [];
       const add = (d, i, k) => {
-        out += `<path class="trace" data-for="${i}" d="${d}"/>`;
-        out += `<path class="pulse" data-for="${i}" d="${d}" pathLength="100" style="animation-duration:${(2.6 + ((i * 7 + k * 3) % 5) * 0.45).toFixed(2)}s;animation-delay:-${((i * 1.3 + k * 0.7) % 3).toFixed(2)}s"/>`;
+        const on = installed(i) ? ' on' : '';
+        out += `<path class="trace${on}" data-for="${i}" d="${d}" pathLength="1"/>`;
+        out += `<path class="pulse${on}" data-for="${i}" d="${d}" pathLength="100" style="animation-duration:${(2.6 + ((i * 7 + k * 3) % 5) * 0.45).toFixed(2)}s;animation-delay:-${((i * 1.3 + k * 0.7) % 3).toFixed(2)}s"/>`;
       };
       for (const side of ['left', 'right']) {
         const list = sides[side];
@@ -162,7 +163,7 @@ window.PROJECTS = [
             if (dir * (x1 - sx) < 8) x1 = sx + dir * 8;
             const x2 = x1 + dir * Math.abs(dy);
             add(`M${sx.toFixed(1)} ${sy.toFixed(1)}H${x1.toFixed(1)}L${x2.toFixed(1)} ${py.toFixed(1)}H${ex.toFixed(1)}`, i, k);
-            vias.push([x1, sy], [x2, py]);
+            vias.push([x1, sy, i], [x2, py, i]);
           });
         });
       }
@@ -175,11 +176,11 @@ window.PROJECTS = [
           const top = C.b + 14 + k * 9;
           const cx = C.l + 22 + k * 9;
           add(`M${cx.toFixed(1)} ${C.b.toFixed(1)}V${top.toFixed(1)}H${bx.toFixed(1)}V${sy.toFixed(1)}H${(r.l - 8).toFixed(1)}`, i, k);
-          if (n === 0) vias.push([bx, top]);
-          vias.push([bx, sy]);
+          if (n === 0) vias.push([bx, top, i]);
+          vias.push([bx, sy, i]);
         });
       });
-      out += vias.map(([x, y]) => `<circle class="via" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"/>`).join('');
+      out += vias.map(([x, y, i]) => `<circle class="via${installed(i) ? ' on' : ''}" data-for="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"/>`).join('');
       svg.innerHTML = out;
     }
 
@@ -192,6 +193,14 @@ window.PROJECTS = [
       ch.addEventListener('focusin', () => hot(i, true));
       ch.addEventListener('focusout', () => hot(i, false));
     });
+
+    // a chip's traces appear only once the bots have installed it (and the board under it)
+    const installed = i => board.classList.contains('built') && chips[i]?.classList.contains('built');
+    const connect = () => chips.forEach((ch, i) => {
+      if (!installed(i)) return;
+      svg.querySelectorAll(`[data-for="${i}"]:not(.on)`).forEach(el => el.classList.add('on'));
+    });
+    new MutationObserver(connect).observe(board, { attributes: true, attributeFilter: ['class'], subtree: true });
 
     let raf = 0;
     const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(route); };
