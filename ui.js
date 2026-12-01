@@ -158,12 +158,24 @@ const GOATCOUNTER_CODE = '';
      Theme
      ======================================================= */
   const themeMeta = document.querySelector('meta[name="theme-color"]');
+  const THEMES = ['dark', 'light', 'nier'];                  // the theme button cycles in this order
+  const THEME_COLOR = { dark: '#02050e', light: '#f7f8fc', nier: '#d1ccb4' };
+  const portraitImg = document.querySelector('.hero-media img[data-src-nier]');
   function setTheme(theme) {
-    root.dataset.theme = theme === 'light' ? 'light' : 'dark';
-    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) { /* ignore */ }
-    if (themeMeta) themeMeta.content = root.dataset.theme === 'light' ? '#f7f8fc' : '#02050e';
-    return root.dataset.theme;
+    const t = THEMES.includes(theme) ? theme : 'dark';
+    const changed = root.dataset.theme !== t;
+    root.dataset.theme = t;
+    try { localStorage.setItem('theme', t); } catch (e) { /* ignore */ }
+    if (themeMeta) themeMeta.content = THEME_COLOR[t];
+    // NieR theme uses its own portrait
+    if (portraitImg) {
+      const src = t === 'nier' ? portraitImg.dataset.srcNier : portraitImg.dataset.srcDefault;
+      if (src && portraitImg.getAttribute('src') !== src) portraitImg.setAttribute('src', src);
+    }
+    document.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: t, changed } }));
+    return t;
   }
+  const nextTheme = () => THEMES[(THEMES.indexOf(root.dataset.theme) + 1) % THEMES.length];
   setTheme(root.dataset.theme);
 
   /* =======================================================
@@ -184,7 +196,7 @@ const GOATCOUNTER_CODE = '';
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const action = btn.dataset.action;
-    if (action === 'theme') { setTheme(root.dataset.theme === 'light' ? 'dark' : 'light'); sfx('click'); }
+    if (action === 'theme') { setTheme(nextTheme()); sfx('click'); }
     if (action === 'sound' && window.SFX) {
       // If this very click is the one that started audio, keep sound on (play the chime) instead of muting
       if (window.SFX.justStarted) window.SFX.set(true);
@@ -327,10 +339,10 @@ const GOATCOUNTER_CODE = '';
         },
       },
       theme: {
-        about: 'theme light | dark',
+        about: 'theme dark | light | nier',
         run(arg) {
-          const t = setTheme(arg === 'light' || arg === 'dark' ? arg : (root.dataset.theme === 'light' ? 'dark' : 'light'));
-          text(`theme: ${t}`, 'ok');
+          const t = setTheme(THEMES.includes(arg) ? arg : nextTheme());
+          text(`theme: ${t}${t === 'nier' ? ' · music plays while sound is on' : ''}`, 'ok');
         },
       },
       sound: {

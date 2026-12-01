@@ -9,9 +9,11 @@ For hosted use, run one instance of `server.cjs` with `HOST` and `PORT` configur
 - `index.html` contains the introduction, education, bio, skills, credentials, and contact links.
 - `projects.js` contains case studies for Nobi, Tamweeh, Space Echoes, and PICK Preview.
 - `project.html` displays the selected project. Its address uses a project ID, such as `project.html?p=nobi`.
-- `assets/portrait/` contains the homepage portrait. Its animated glitches respect the system’s reduced-motion preference.
+- `assets/portrait/` contains the homepage portraits: the glitch portrait for the dark and light themes, and the sepia portrait used by the NieR-style theme. Their animated glitches respect the system’s reduced-motion preference.
 - `assets/projects/` contains the project screenshots and the credited NASA archival photograph for Space Echoes.
 - `assets/certificates/` contains the two digitally enhanced certificate images, plus the original IEEE Volunteering Certificate PDF and its preview.
 - `styles.css` controls the layout and appearance.
 
 The navigation includes a theme switch, an optional sound toggle, and an interactive terminal. Press `~` to open the terminal and type `help` to see its commands. The build animation offers a Skip button and follows the system’s reduced-motion preference.
+
+The theme switch cycles through three themes: dark, light, and a NieR-style theme (parchment colours, square panels, inverted menu highlights, sepia portrait). The terminal command `theme nier` switches to it directly. While sound is on, the NieR-style theme plays an original ambient background piece that `sound.js` synthesises in the browser. It is not the game’s soundtrack, which is copyrighted. To play your own track instead, set `MUSIC_FILE` in `sound.js` to an audio file you have the rights to publish.

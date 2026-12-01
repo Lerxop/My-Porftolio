@@ -218,6 +218,16 @@
       return channel;
     }
 
+    // NieR theme: monochrome tears on the sepia portrait (no colour split)
+    const mono = () => document.documentElement.dataset.theme === 'nier';
+    const baseColor = () => (mono() ? '#d1ccb4' : BG);
+    // draw part of the photo (canvas coordinates) at a sideways offset
+    function shifted(top, bandHeight, dx) {
+      const sy = (top / height) * image.naturalHeight;
+      const sh = (bandHeight / height) * image.naturalHeight;
+      context.drawImage(image, 0, sy, image.naturalWidth, sh, dx, top, width, bandHeight);
+    }
+
     // One horizontal strip of the photo, shifted sideways with its colour channels pulled apart
     function band(top, bandHeight, left, bandWidth, shift, separation) {
       if (bandHeight < 1 || bandWidth < 1) return;
@@ -225,14 +235,19 @@
       context.beginPath();
       context.rect(left, top, bandWidth, bandHeight);
       context.clip();
-      // dark base only where the photo itself is opaque
+      // cover the original strip, only where the photo itself is opaque
       context.drawImage(image, 0, 0, width, height);
       context.globalCompositeOperation = 'source-atop';
-      context.fillStyle = BG;
+      context.fillStyle = baseColor();
       context.fillRect(left, top, bandWidth, bandHeight);
-      context.globalCompositeOperation = 'lighter';
-      context.drawImage(red, 0, top, width, bandHeight, shift - separation, top, width, bandHeight);
-      context.drawImage(cyan, 0, top, width, bandHeight, shift + separation, top, width, bandHeight);
+      if (mono()) {
+        context.globalCompositeOperation = 'source-over';
+        shifted(top, bandHeight, shift);
+      } else {
+        context.globalCompositeOperation = 'lighter';
+        context.drawImage(red, 0, top, width, bandHeight, shift - separation, top, width, bandHeight);
+        context.drawImage(cyan, 0, top, width, bandHeight, shift + separation, top, width, bandHeight);
+      }
       context.restore();
     }
 
@@ -309,11 +324,19 @@
           context.clearRect(0, 0, width, height);
           context.drawImage(image, 0, 0, width, height);
           context.globalCompositeOperation = 'source-atop';
-          context.fillStyle = BG;
+          context.fillStyle = baseColor();
           context.fillRect(0, 0, width, height);
-          context.globalCompositeOperation = 'lighter';
-          context.drawImage(red, -off, 0);
-          context.drawImage(cyan, off, 0);
+          if (mono()) {
+            // NieR: the whole photo jolts sideways with a faint ghost copy
+            context.globalCompositeOperation = 'source-over';
+            context.drawImage(image, off, 0, width, height);
+            context.globalAlpha = .35;
+            context.drawImage(image, -off * 2, 0, width, height);
+          } else {
+            context.globalCompositeOperation = 'lighter';
+            context.drawImage(red, -off, 0);
+            context.drawImage(cyan, off, 0);
+          }
           context.restore();
         }
         tears(strengths[burstFrame]);
@@ -341,6 +364,19 @@
       canvas.classList.remove('is-active');
       context.clearRect(0, 0, width, height);
     }
+
+    // the portrait changes with the theme: rebuild the colour channels from the new photo
+    image.addEventListener('load', () => {
+      red = null;
+      cyan = null;
+      context.clearRect(0, 0, width, height);
+      if (running) {
+        red = channelMask('#ff0000');
+        cyan = channelMask('#00ffff');
+      } else {
+        startLoop();
+      }
+    });
 
     // a strong burst on demand (page glitch bursts, hover)
     function play() {
