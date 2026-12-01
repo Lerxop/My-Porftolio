@@ -18,7 +18,7 @@ The navigation includes a theme switch, an optional sound toggle, and an interac
 
 The theme button opens a list of modes. Dark is the default, and the choice is remembered per visitor.
 
-- **Dark** (default): neutral graphite with one infrared signal colour, cyan only for the RGB-split glitch, Familjen Grotesk headings and Atkinson Hyperlegible Next body text, and a graphite-graded portrait with a cyan and infrared rim light that the live glitch splits into red and cyan. It keeps effects calm: a few drifting code lines, a faint letter layer and no page-wide glitch bursts.
+- **Dark** (default): neutral graphite with one infrared signal colour, cyan only for the RGB-split glitch, Familjen Grotesk headings and Atkinson Hyperlegible Next body text, and a colour-corrected, shadowed portrait that the live glitch splits into red and cyan. It keeps effects calm: a few drifting code lines, a faint letter layer and no page-wide glitch bursts.
 - **NieR-style**: parchment colours, square panels, inverted menu highlights, sepia portrait.
 - **Steins;Gate-style**: washed-out watercolour paper with faded stains, heavy silhouette gears with square teeth that really mesh, worn down with a photocopy-like texture and shaded in three depths (the darkest ones look closest to the screen) over shaded paper (each pair turns in opposite directions at speeds set by their tooth counts), a grey ring gear with a ticking clock hand, debris drifting through empty space, a nixie-tube readout above the name and an illustrated watercolour portrait.
 
