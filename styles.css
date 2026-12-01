@@ -712,9 +712,6 @@ button.nav-cta { border: 0; cursor: pointer; }
 .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
 .gallery-item { display: grid; align-content: start; padding: 10px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 .gallery-item:only-child { grid-column: 1 / -1; }
-/* three images: the first one runs full width, two below */
-.gallery-item:first-child:nth-last-child(3) { grid-column: 1 / -1; }
-.gallery-item:first-child:nth-last-child(3) img { aspect-ratio: 2.1; object-fit: cover; }
 .gallery-item img { height: auto; aspect-ratio: 1.55; border-radius: 10px; object-fit: contain; }
 .gallery-item.portrait img { height: clamp(285px, 45vw, 490px); aspect-ratio: auto; }
 .next-project { padding-bottom: 72px; }

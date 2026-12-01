@@ -51,12 +51,6 @@ window.PROJECTS = [
       alt: 'The Apollo 15 Lunar Roving Vehicle on the Moon',
       credit: { label: 'Apollo 15 archival photograph · NASA', url: 'https://www.nasa.gov/specials/apollo50th/missions.html' },
     },
-    // Public-domain mission photos from the NASA Image and Video Library (images.nasa.gov)
-    gallery: [
-      { file: 'space-echoes-apollo-salute.webp', alt: 'Apollo 15 astronaut James Irwin salutes beside the U.S. flag, with the Lunar Module Falcon and the Lunar Roving Vehicle behind him', caption: 'Apollo 15 · James Irwin beside the Lunar Module and rover, 1971 (NASA, AS15-88-11866)' },
-      { file: 'space-echoes-opportunity.webp', alt: 'Opportunity’s view across Mars from Cape Tribulation, with the rover’s mast and solar panel in the foreground', caption: 'Opportunity · the rover’s view from Cape Tribulation, Mars, 2015 (NASA/JPL-Caltech, PIA19109)' },
-      { file: 'space-echoes-eros.webp', alt: 'Whole view of the elongated, cratered asteroid Eros against black space', caption: 'NEAR Shoemaker · first whole-Eros mosaic from orbit, 2000 (NASA/JPL/JHUAPL, PIA02467)' },
-    ],
     team: '2BY4',
     challenge: 'Help school students discover what happened to equipment left on the Moon, Mars, and asteroid Eros, and why those missions still matter.',
     process: [
