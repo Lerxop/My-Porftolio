@@ -5,12 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Malik AlDahleh — Desktop, mobile &amp; web apps</title>
   <meta name="description" content="Explore Malik AlDahleh’s software projects across Windows desktop, Flutter mobile apps, and the web.">
-  <meta name="theme-color" content="#02050e">
+  <meta name="theme-color" content="#08090c">
+  <!-- icons and the card shown when the link is shared -->
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Malik AlDahleh">
+  <meta property="og:title" content="Malik AlDahleh — Desktop, mobile &amp; web apps">
+  <meta property="og:description" content="Explore Malik AlDahleh’s software projects across Windows desktop, Flutter mobile apps, and the web.">
+  <meta property="og:url" content="https://lerxop.github.io/My-Porftolio/">
+  <meta property="og:image" content="https://lerxop.github.io/My-Porftolio/assets/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Malik AlDahleh, computer engineering student building desktop, mobile and web apps">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://lerxop.github.io/My-Porftolio/assets/og-image.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="vendor/lenis.css?v=20261201b">
-  <link rel="stylesheet" href="styles.css?v=20261201b">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600&family=Familjen+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/lenis.css?v=20261201c">
+  <link rel="stylesheet" href="styles.css?v=20261201c">
   <script>
     (function () {
       // The chosen mode is remembered per visitor (Dark by default)
@@ -22,18 +37,19 @@
       document.documentElement.classList.add('js-build');
     })();
   </script>
-  <script src="sound.js?v=20261201b" defer></script>
-  <script src="projects.js?v=20261201b" defer></script>
-  <script src="vendor/gsap.min.js?v=20261201b" defer></script>
-  <script src="vendor/ScrollTrigger.min.js?v=20261201b" defer></script>
-  <script src="vendor/lenis.min.js?v=20261201b" defer></script>
-  <script src="script.js?v=20261201b" defer></script>
-  <script src="fx.js?v=20261201b" defer></script>
-  <script src="motion.js?v=20261201b" defer></script>
-  <script src="ui.js?v=20261201b" defer></script>
-  <script src="steins.js?v=20261201b" defer></script>
+  <script src="sound.js?v=20261201c" defer></script>
+  <script src="projects.js?v=20261201c" defer></script>
+  <script src="vendor/gsap.min.js?v=20261201c" defer></script>
+  <script src="vendor/ScrollTrigger.min.js?v=20261201c" defer></script>
+  <script src="vendor/lenis.min.js?v=20261201c" defer></script>
+  <script src="script.js?v=20261201c" defer></script>
+  <script src="fx.js?v=20261201c" defer></script>
+  <script src="motion.js?v=20261201c" defer></script>
+  <script src="ui.js?v=20261201c" defer></script>
+  <script src="steins.js?v=20261201c" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
   <!-- Background texture, drifting code lines and glitch bursts (see fx.js) -->
   <div class="bg-fx" aria-hidden="true"><i class="beam"></i></div>
@@ -118,7 +134,10 @@
         </div>
       </div>
       <figure class="hero-media" data-build="draw" data-name="portrait">
-        <img src="assets/portrait/malik-nier-portrait.webp" data-src-default="assets/portrait/malik-glitch-portrait.png" data-src-nier="assets/portrait/malik-nier-portrait.webp" data-src-steins="assets/portrait/malik-steins-portrait.webp" alt="Portrait of Malik AlDahleh" width="1024" height="1536" fetchpriority="high">
+        <img data-src-default="assets/portrait/malik-glitch-portrait.webp" data-src-nier="assets/portrait/malik-nier-portrait.webp" data-src-steins="assets/portrait/malik-steins-portrait.webp" alt="Portrait of Malik AlDahleh" width="1024" height="1536" fetchpriority="high">
+        <!-- load only the current mode's portrait (no wasted download of another mode's) -->
+        <script>(function (i) { var t = document.documentElement.dataset.theme; i.src = i.getAttribute('data-src-' + (t === 'nier' || t === 'steins' ? t : 'default')); })(document.currentScript.previousElementSibling);</script>
+        <noscript><img src="assets/portrait/malik-glitch-portrait.webp" alt="Portrait of Malik AlDahleh" width="1024" height="1536"></noscript>
         <canvas class="portrait-fx" width="640" height="960" aria-hidden="true"></canvas>
       </figure>
     </div>
@@ -127,12 +146,11 @@
     <canvas class="letter-glitch" data-build="draw" data-name="bg/letter-glitch" aria-hidden="true"></canvas>
   </header>
 
-  <main>
+  <main id="main" tabindex="-1">
     <!-- ============================ ABOUT ============================ -->
     <section class="section" id="about" data-section="About">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow" data-build="type">About</span>
           <h2 data-build="type">From prototype to working demo</h2>
         </div>
         <div class="about-grid">
@@ -177,29 +195,29 @@
         </div>
         <div class="certificate-grid">
           <a class="card certificate" href="assets/certificates/ai-automation-appreciation.png" target="_blank" rel="noopener" aria-labelledby="ai-certificate-title ai-certificate-link" data-build="draw" data-name="ai-automation-certificate">
-            <img src="assets/certificates/ai-automation-appreciation.png" alt="IEEE Computer Society Certificate of Appreciation for instructing the Build Your First AI Automation workshop" width="1448" height="1086" loading="lazy" decoding="async">
+            <img src="assets/certificates/ai-automation-appreciation-800.webp" alt="IEEE Computer Society Certificate of Appreciation for instructing the Build Your First AI Automation workshop" width="800" height="600" loading="lazy" decoding="async">
             <div class="certificate-body">
-              <time class="eyebrow" datetime="2026-11-25" data-build="type">25 November 2026</time>
               <h3 id="ai-certificate-title" data-build="type">Build Your First AI Automation</h3>
               <p data-build="type">Instructor recognition from the IEEE Computer Society, Kuwait University Chapter</p>
+              <time class="cert-date" datetime="2026-11-25" data-build="type">25 November 2026</time>
               <span class="certificate-link" id="ai-certificate-link" data-build="type">View full size <span aria-hidden="true">↗</span></span>
             </div>
           </a>
           <a class="card certificate" href="assets/certificates/ieeextreme-20-participation.png" target="_blank" rel="noopener" aria-labelledby="ieee-certificate-title ieee-certificate-link" data-build="draw" data-name="ieeextreme-certificate">
-            <img src="assets/certificates/ieeextreme-20-participation.png" alt="Certificate of Participation in the IEEEXtreme 20.0 programming competition" width="1448" height="1086" loading="lazy" decoding="async">
+            <img src="assets/certificates/ieeextreme-20-participation-800.webp" alt="Certificate of Participation in the IEEEXtreme 20.0 programming competition" width="800" height="600" loading="lazy" decoding="async">
             <div class="certificate-body">
-              <time class="eyebrow" datetime="2026-10-31" data-build="type">31 October 2026</time>
               <h3 id="ieee-certificate-title" data-build="type">IEEEXtreme 20.0</h3>
               <p data-build="type">Participant in the 24-hour programming competition at Kuwait Technical College</p>
+              <time class="cert-date" datetime="2026-10-31" data-build="type">31 October 2026</time>
               <span class="certificate-link" id="ieee-certificate-link" data-build="type">View full size <span aria-hidden="true">↗</span></span>
             </div>
           </a>
           <a class="card certificate" href="assets/certificates/ieee-volunteering-certificate.pdf" target="_blank" rel="noopener" aria-labelledby="volunteer-certificate-title volunteer-certificate-link" data-build="draw" data-name="volunteer-certificate">
-            <img src="assets/certificates/ieee-volunteering-preview.png" alt="IEEE Volunteering Certificate recognizing service as treasurer at Kuwait University, C16" width="1404" height="992" loading="lazy" decoding="async">
+            <img src="assets/certificates/ieee-volunteering-preview-800.webp" alt="IEEE Volunteering Certificate recognizing service as treasurer at Kuwait University, C16" width="800" height="565" loading="lazy" decoding="async">
             <div class="certificate-body">
-              <span class="eyebrow" data-build="type"><time datetime="2025-10">Oct 2025</time> – <time datetime="2026-07">Jul 2026</time></span>
               <h3 id="volunteer-certificate-title" data-build="type">IEEE Volunteering Certificate</h3>
               <p data-build="type">Treasurer at Kuwait University, C16</p>
+              <span class="cert-date" data-build="type"><time datetime="2025-10">Oct 2025</time> – <time datetime="2026-07">Jul 2026</time></span>
               <span class="certificate-link" id="volunteer-certificate-link" data-build="type">View PDF <span aria-hidden="true">↗</span></span>
             </div>
           </a>

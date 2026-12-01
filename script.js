@@ -38,12 +38,12 @@
   };
   const nameFor = i => (MODE_NAMES[document.documentElement.dataset.theme] || [])[i] || CREW[i].name;
   const CREW = [
-    // Colours follow the portrait's magenta / cyan / violet palette
-    { name: 'Kern-01',      color: '#ff3fb4', text: '#1a0211', lines: ['kerning: tight ✓', 'type is set', 'leading looks perfect'] },
-    { name: 'Gridley',      color: '#22d3ee', text: '#021317', lines: ['snapped to the grid', '12 columns, locked', 'aligned to 8pt ✓'] },
-    { name: 'Margo.exe',    color: '#8b5cf6', lines: ['margins balanced', 'whitespace is a feature', 'room to breathe ✓'] },
+    // Distinct cursor colours: infrared and cyan from the portrait's RGB split, plus amber, blue and mint
+    { name: 'Kern-01',      color: '#ff5a6e', text: '#1c0307', lines: ['kerning: tight ✓', 'type is set', 'leading looks perfect'] },
+    { name: 'Gridley',      color: '#3ad6e6', text: '#021317', lines: ['snapped to the grid', '12 columns, locked', 'aligned to 8pt ✓'] },
+    { name: 'Margo.exe',    color: '#f2b544', text: '#1f1400', lines: ['margins balanced', 'whitespace is a feature', 'room to breathe ✓'] },
     { name: 'Pixel_Pusher', color: '#3b82f6', lines: ['nudged it 1px. happy now', 'pixel perfect', 'checked at 800% zoom'] },
-    { name: 'Flexbot',      color: '#e879f9', text: '#1d0420', lines: ['justify-content: chef’s kiss', 'flex: 1 ✓', 'gap: 24px. trust me'] },
+    { name: 'Flexbot',      color: '#7ee0a8', text: '#03170c', lines: ['justify-content: chef’s kiss', 'flex: 1 ✓', 'gap: 24px. trust me'] },
   ];
 
   const INTRO_LINE = 'alright crew — let’s build this ✨';
@@ -972,6 +972,18 @@
   }
 
   skipBtn.addEventListener('click', finishAll);
+  // keyboard and screen-reader users: the skip link, or tabbing into a part the bots
+  // have not built yet, finishes the build at once
+  document.querySelector('.skip-link')?.addEventListener('click', () => {
+    finishAll();
+    const target = document.querySelector(document.querySelector('.skip-link').getAttribute('href'));
+    if (target) setTimeout(() => target.focus({ preventScroll: true }), 0);
+  });
+  document.addEventListener('focusin', e => {
+    let kb = false;
+    try { kb = e.target.matches(':focus-visible'); } catch (err) { /* old browser */ }
+    if (kb && !skipped && e.target.closest('[data-build]:not(.built), [data-section]:not([data-state="built"])')) finishAll();
+  });
   const rideLoop = () => { ride(); requestAnimationFrame(rideLoop); };
   requestAnimationFrame(rideLoop);
   const onScroll = () => requestAnimationFrame(tick);

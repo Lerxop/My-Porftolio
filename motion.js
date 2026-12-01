@@ -161,10 +161,10 @@
     const ctx = canvas.getContext('2d');
     const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$&*()-_+=/[]{};:<>';
     // the page's magenta and cyan, like the portrait
-    let COLORS = ['#ff3fb4', '#ff3fb4', '#22d3ee', '#22d3ee'];
+    let COLORS = ['#ff5a6e', '#ff5a6e', '#3ad6e6', '#3ad6e6'];
     const CW = 11, CH = 19;
     let cols = 0, rows = 0, cells = [], active = [], w = 0, h = 0, dpr = 1;
-    let base = '#a8b0c9';
+    let base = '#aab0bc';
     let running = true;
 
     const readBase = () => {

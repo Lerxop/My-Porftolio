@@ -11,14 +11,14 @@ For hosted use, run one instance of `server.cjs` with `HOST` and `PORT` configur
 - `project.html` displays the selected project. Its address uses a project ID, such as `project.html?p=nobi`.
 - `assets/portrait/` contains the homepage portraits: the glitch portrait for the dark and light themes, the sepia portrait for the NieR-style theme, and the illustrated watercolour portrait for the Steins;Gate-style theme. Their animated glitches respect the system’s reduced-motion preference.
 - `assets/projects/` contains the project screenshots used on the case-study pages, and the credited NASA archival photograph for Space Echoes.
-- `assets/certificates/` contains the two digitally enhanced certificate images, plus the original IEEE Volunteering Certificate PDF and its preview.
+- `assets/certificates/` contains the two digitally enhanced certificate images, plus the original IEEE Volunteering Certificate PDF and its preview. The cards show small WebP copies (`*-800.webp`); "View full size" opens the original.
 - `styles.css` controls the layout and appearance.
 
 The navigation includes a theme switch, an optional sound toggle, and an interactive terminal. Press `~` to open the terminal and type `help` to see its commands. The build animation offers a Skip button and follows the system’s reduced-motion preference.
 
 The theme button opens a list of modes. Dark is the default, and the choice is remembered per visitor.
 
-- **Dark** (default): deep navy with neon accents and the glitch portrait.
+- **Dark** (default): neutral graphite with one infrared signal colour, cyan only for the RGB-split glitch, Familjen Grotesk headings and Atkinson Hyperlegible Next body text, and the glitch portrait. It keeps effects calm: a few drifting code lines, a faint letter layer and no page-wide glitch bursts.
 - **NieR-style**: parchment colours, square panels, inverted menu highlights, sepia portrait.
 - **Steins;Gate-style**: washed-out watercolour paper with faded stains, heavy silhouette gears with square teeth that really mesh, worn down with a photocopy-like texture and shaded in three depths (the darkest ones look closest to the screen) over shaded paper (each pair turns in opposite directions at speeds set by their tooth counts), a grey ring gear with a ticking clock hand, debris drifting through empty space, a nixie-tube readout above the name and an illustrated watercolour portrait.
 
@@ -33,3 +33,10 @@ While sound is on, each theme plays its own original background piece that `soun
 To play your own track for a theme instead, put the file in `assets/music/` and add its path to `MUSIC_FILES` in `sound.js`, for example `steins: 'assets/music/steins.mp3'`. It loops at that theme's volume. The Steins;Gate track fades in after the opening, which keeps its own score. If the file can't be loaded, the built-in piece plays instead. Only use audio you have the rights to publish: the site is public, so anyone can download the file. Change `MUSIC_VOLUME` in `sound.js` to make either theme's music louder or quieter.
 
 Every stylesheet and script link in `index.html` and `project.html` ends in a version tag such as `?v=20261201b`. Browsers cache GitHub Pages files for about 10 minutes, so after changing any CSS or JS file, change the tag in both HTML files (any new value works). Visitors then get the matching new files straight away instead of a cached mix of old and new.
+
+Accessibility and sharing:
+
+- A "Skip to content" link is the first thing a keyboard user reaches; using it (or tabbing into a part of the page the bots have not built yet) finishes the build at once. Text the bots have not typed yet stays readable by screen readers.
+- Buttons and links are at least 44px tall on touch screens. On phones 360px wide or narrower the header drops the "MA" monogram to make room.
+- `assets/icons/` holds the favicon (`favicon.svg`, with PNG versions) and `assets/og-image.jpg` is the card shown when the link is shared.
+- Only the current mode's portrait is downloaded: a small script next to the portrait `<img>` in `index.html` picks it before loading.

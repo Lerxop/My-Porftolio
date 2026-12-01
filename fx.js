@@ -39,7 +39,7 @@
     'border-radius: 999px;',
     '>>> 404: boring layout not found',
   ];
-  const COLORS = ['#ff3fb4', '#22d3ee', '#c084fc', '#38bdf8'];
+  const COLORS = ['#ff5a6e', '#3ad6e6', '#f2b544', '#3ad6e6'];
   const GLYPHS = '!<>-_\\/[]{}=+*^?#$%&01';
   const ERRORS = ['SYS_GLITCH', 'FRAME DROP', 'buffer overflow', 'NaN px', 'SEGFAULT 0x0', 'render()'];
 
@@ -190,7 +190,7 @@
     const figure = canvas.parentElement;
     const image = figure.querySelector('img');
     const { width, height } = canvas;
-    const BG = '#030710';
+    const BG = '#08090c';
     const STRIPS = 5;
     const strengths = [0.8, 1.5, 0.7, 1.1, 0.35];
     let red;
@@ -466,7 +466,8 @@
     await sleep(1800);
     for (;;) {
       await sleep(rand(2200, 6000));
-      if (!document.hidden) burst();
+      // Dark mode stays calm: no page-wide bursts there
+      if (!document.hidden && document.documentElement.dataset.theme !== 'dark') burst();
     }
   }
   bursts();

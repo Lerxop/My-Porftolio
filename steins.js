@@ -400,7 +400,9 @@
 
     const titleText = (document.querySelector('.logo-name')?.textContent || 'Malik AlDahleh').replace(/\s+/g, ' ').trim();
     let W = 0, H = 0, dpr = 1, small = false;
-    let title = null, prims = [], stain = [], streaks = [], shot = null, snap = null, core = null;
+    let title = null, prims = [], stain = [], streaks = [], shot = null, snap = null, core = null, core2 = null;
+    // gear outlines that spin in the middle of the ink burst (drawn at radius 100, scaled to the core)
+    const gearsMid = [[10, 0.16, 1.6], [16, 0.3, -0.9], [24, 0.46, 0.55]].map(([teeth, r, w]) => ({ path: new Path2D(gearD({ teeth, m: (200 * r) / teeth, spokes: 5 })), w }));
     const shotLayer = document.createElement('canvas');
 
     /* ----- building blocks, rebuilt when the window size changes ----- */
@@ -841,6 +843,7 @@
           snap.height = cv.height;
           snap.getContext('2d').drawImage(cv, 0, 0);
           core = scribbleLayer(Math.min(W, H) * 0.5, dpr, 7919, small ? 1100 : 1900);
+          core2 = scribbleLayer(Math.min(W, H) * 0.3, dpr, 104729, small ? 500 : 800);
         }
         const u = (T - 7) / 2;
         const cx = W * 0.52, cy = H * 0.5;
@@ -871,13 +874,56 @@
           c.stroke();
         }
         // the dark core: a dense scribble that grows out of the middle
+        // it never sits still: the core turns, an inner scribble counter-rotates,
+        // gear outlines spin in the centre and fresh strokes flicker every 1/12 s
         const R0 = core.size / 2;
-        const grow = 0.4 + 0.8 * ease(u * 1.3);
-        for (let k = 2; k >= 0; k--) {
-          const sc = grow * (1 + k * 0.06 * (0.5 + u));
-          c.globalAlpha = k ? 0.14 : 1;
-          c.drawImage(core.cv, cx - R0 * sc, cy - R0 * sc, R0 * 2 * sc, R0 * 2 * sc);
+        const grow = (0.4 + 0.8 * ease(u * 1.3)) * (1 + 0.03 * Math.sin(T * 9));
+        const layer = (L, sc, ang, alpha) => {
+          const r = L.size / 2;
+          c.save();
+          c.globalAlpha = alpha;
+          c.translate(cx, cy);
+          c.rotate(ang);
+          c.scale(sc, sc);
+          c.drawImage(L.cv, -r, -r, r * 2, r * 2);
+          c.restore();
+        };
+        const t7 = T - 7;
+        for (let k = 2; k >= 1; k--) layer(core, grow * (1 + k * 0.07 * (0.5 + u)), -t7 * 0.35 * k, 0.14);
+        layer(core, grow, t7 * 0.5 + 0.06 * Math.sin(T * 5), 1);
+        layer(core2, grow, -t7 * 1.4, 0.85);
+        const Rc = R0 * grow;
+        c.save();
+        c.translate(cx, cy);
+        c.lineWidth = 1.4;
+        gearsMid.forEach((g, i) => {
+          c.save();
+          c.rotate(t7 * g.w);
+          c.scale(Rc / 100, Rc / 100);
+          c.strokeStyle = i % 2 ? 'rgba(38,36,90,.75)' : 'rgba(14,13,22,.8)';
+          c.lineWidth = 1.4 / (Rc / 100);
+          c.stroke(g.path);
+          c.restore();
+        });
+        const flick = seeded(Math.floor(T * 12) * 131 + 7);
+        c.lineCap = 'round';
+        for (let i = 0; i < (small ? 26 : 44); i++) {
+          const a = flick() * TAU, d = Rc * 0.62 * Math.pow(flick(), 0.8);
+          const x = Math.cos(a) * d, y = Math.sin(a) * d;
+          c.strokeStyle = flick() < 0.35 ? 'rgba(38,36,90,.8)' : 'rgba(10,10,18,.75)';
+          c.lineWidth = 0.6 + flick() * 1.8;
+          c.beginPath();
+          if (flick() < 0.6) {
+            const ang = flick() * TAU, len = Rc * (0.05 + flick() * 0.35);
+            c.moveTo(x, y);
+            c.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+          } else {
+            const r = Rc * (0.03 + flick() * 0.18), a0 = flick() * TAU;
+            c.arc(x, y, r, a0, a0 + 1 + flick() * 4);
+          }
+          c.stroke();
         }
+        c.restore();
         c.globalAlpha = 1;
         // indigo tint, light enough to keep the lines crisp
         c.save();

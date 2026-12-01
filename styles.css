@@ -50,7 +50,65 @@
   --drop: 0 30px 60px -34px rgba(0, 0, 0, .18);
 }
 
+/* =========================================================
+   Dark mode, "night shift": neutral graphite instead of navy
+   and violet, one signal colour (infrared) paired with cyan only
+   where the RGB-split glitch needs it, depth from soft offset
+   shadows instead of coloured halos, and its own type pair.
+   ========================================================= */
+:root[data-theme="dark"] {
+  --bg: #08090c;
+  --card: #0f1116;
+  --card-2: #161920;
+  --ink: #eceef2;          /* 17:1 on --bg */
+  --muted: #aab0bc;        /* 9:1 */
+  --subtle: #8e95a3;       /* 6:1 on --card */
+  --line: #1b1f27;
+  --line-strong: #2c323d;
+  --dot: #12151b;
+  --accent: #ff5a6e;       /* infrared: links, focus, the one call to action (6.5:1) */
+  --accent-ink: #1c0307;
+  --accent-2: #3ad6e6;     /* cyan: the other half of the RGB split */
+  --live: #3ad6e6;
+  --font-display: "Familjen Grotesk", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root[data-theme="dark"] body { line-height: 1.65; }
+:root[data-theme="dark"] .nav.is-scrolled { box-shadow: var(--highlight), 0 18px 40px -22px rgba(0, 0, 0, .9); }
+:root[data-theme="dark"] .logo-mark,
+:root[data-theme="dark"] .logo:hover .logo-mark { box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .9); }
+:root[data-theme="dark"] .nav-links a.is-active::after,
+:root[data-theme="dark"] .nav-links a[aria-current="page"]::after { box-shadow: none; }
+:root[data-theme="dark"] .nav-cta { background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 22px -14px rgba(0, 0, 0, .95); }
+:root[data-theme="dark"] .nav-cta:hover { background: color-mix(in srgb, var(--accent) 86%, #fff); box-shadow: 0 14px 26px -14px rgba(0, 0, 0, .95); }
+:root[data-theme="dark"] :is(.contact-menu, .theme-menu) { border-color: var(--line-strong); box-shadow: var(--highlight), 0 30px 60px -24px rgba(0, 0, 0, .9); }
+:root[data-theme="dark"] .btn:hover { box-shadow: 0 12px 24px -14px rgba(0, 0, 0, .95); }
+:root[data-theme="dark"] .build-progress i { box-shadow: none; }
+:root[data-theme="dark"] .pcb { --chip: #0b0d11; }
+/* calmer: no sweeping beam, a fainter letter layer, and only a few code lines */
+:root[data-theme="dark"] .bg-fx .beam { display: none; }
+:root[data-theme="dark"] .letter-glitch.built { opacity: .45; }
+:root[data-theme="dark"] .code-line:nth-child(n+6) { display: none; }
+@media (max-width: 640px) { :root[data-theme="dark"] .code-line:nth-child(n+4) { display: none; } }
+
 ::selection { background: var(--accent); color: var(--accent-ink); }
+
+/* Skip link: the first thing a keyboard user reaches; it also finishes the build */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 600 15px/1.2 var(--font-body);
+  transform: translateY(-160%);
+  transition: transform .2s ease;
+}
+.skip-link:focus { transform: none; }
+main:focus { outline: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 html { scrollbar-color: var(--line-strong) var(--bg); }
 
@@ -76,6 +134,8 @@ body {
 a { color: inherit; text-decoration: none; }
 ul, ol { list-style: none; padding: 0; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; }
+h1, h2, h3 { text-wrap: balance; }
+p, li, figcaption { text-wrap: pretty; }
 
 .wrap {
   width: 100%;
@@ -524,7 +584,6 @@ button.nav-cta { border: 0; cursor: pointer; }
   font: 500 10px/1 var(--font-mono);
   letter-spacing: .2em;
   color: var(--subtle);
-  opacity: .8;
 }
 
 /* the core */
@@ -652,7 +711,12 @@ button.nav-cta { border: 0; cursor: pointer; }
 .certificate img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 12px; background: var(--bg); }
 .certificate-body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 18px 8px 8px; }
 .certificate h3 { margin: 7px 0 8px; font-size: clamp(22px, 3vw, 30px); }
-.certificate-body p { margin-bottom: 20px; color: var(--muted); font-size: 15px; }
+.certificate-body p { margin-bottom: 10px; color: var(--muted); font-size: 15px; }
+/* dates and project kinds sit under their title as a quiet metadata line */
+.cert-date, .case-kind { display: block; font: 500 12.5px/1.4 var(--font-mono); letter-spacing: .03em; color: var(--subtle); }
+.cert-date { margin-bottom: 18px; }
+.about-text p:not(.lead) { max-width: 34em; }
+.case-kind { margin-top: 12px; }
 .certificate-link { margin-top: auto; font: 500 13px/1.2 var(--font-mono); color: var(--accent); }
 
 .contact-card {
@@ -1118,12 +1182,13 @@ button.nav-cta { border: 0; cursor: pointer; }
   transition: opacity .45s ease, transform .5s cubic-bezier(.2, .8, .2, 1);
 }
 .js-build [data-build~="draw"]:not(.built) { opacity: 0; transform: scale(.985); }
-.js-build [data-build~="type"]:not(.split):not(.built) { visibility: hidden; }
+/* hidden with opacity, not visibility, so screen readers can still read text the bots have not typed yet */
+.js-build [data-build~="type"]:not(.split):not(.built) { opacity: 0; }
 
 .ch { opacity: 0; }
 .ch.on { opacity: 1; transition: opacity .08s linear; }
 .ch.scr { color: var(--glitch-cyan); text-shadow: 1px 0 var(--glitch-red); }
-.js-build [data-build~="count"]:not(.built) { visibility: hidden; }
+.js-build [data-build~="count"]:not(.built) { opacity: 0; }
 .js-build .hero-title[data-kern]:not(.kerned),
 .js-build .case-title[data-kern]:not(.kerned) { letter-spacing: 0.01em; }
 
@@ -1319,6 +1384,10 @@ button.nav-cta { border: 0; cursor: pointer; }
   cursor: pointer;
 }
 .session-skip[hidden] { display: none; }
+
+/* Tap targets: never under 24px anywhere, and a comfortable 44px on touch screens */
+.contact-email { display: inline-block; padding-block: 6px; }
+footer a[href="#top"] { display: inline-block; padding-block: 6px; }
 .session-status { flex: 1 1 auto; min-width: 0; }
 .session-log {
   flex: none;
@@ -1944,6 +2013,7 @@ button.nav-cta { border: 0; cursor: pointer; }
 :root[data-theme="steins"] .gbar.line { background: rgba(35, 34, 43, .25); box-shadow: none; }
 :root[data-theme="steins"] .gtext { color: var(--ink); text-shadow: 1px 0 var(--accent); }
 :root[data-theme="steins"] ::selection { background: var(--accent); color: var(--accent-ink); }
+
 :root[data-theme="steins"] .letter-glitch { opacity: .35; }
 
 /* type: a fine serif-like elegance via wider tracking on labels */
@@ -2176,4 +2246,20 @@ button.nav-cta { border: 0; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .sg-world .sg-gear, .sg-world .sg-turn, .sg-debris { animation: none !important; }
   .sg-debris { opacity: .5; }
+}
+
+/* (kept last so phone-size rules above can't shrink these again) */
+@media (pointer: coarse) {
+  .icon-btn, .nav-tools .icon-btn { width: 44px; height: 44px; }
+  .logo { min-height: 44px; }
+  .nav-links a { display: flex; align-items: center; min-height: 44px; }
+  .nav-cta { min-height: 44px; min-width: 44px; justify-content: center; }
+  .session-skip, .session-log { min-height: 44px; padding-inline: 16px; }
+  .contact-email, footer a[href="#top"] { display: inline-flex; align-items: center; min-height: 44px; }
+}
+/* the narrowest phones (≤360px): drop the monogram (the footer has "Back to top") so
+   every header control keeps a full-size tap target */
+@media (pointer: coarse) and (max-width: 360px) {
+  .nav .logo { display: none; }
+  .nav-links a { padding-inline: 9px; }
 }

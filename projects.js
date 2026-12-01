@@ -220,8 +220,8 @@ window.PROJECTS = [
   hero.innerHTML = `
     <div class="wrap case-hero">
       <a class="back" href="index.html#work" data-build="type">← All work</a>
-      <span class="eyebrow" data-build="type">${esc(p.category)} · ${esc(p.year)}</span>
       <h1 class="case-title" data-build="type" data-kern>${esc(p.title)}</h1>
+      <span class="case-kind" data-build="type">${esc(p.category)} · ${esc(p.year)}</span>
       <p class="case-summary" data-build="type">${esc(p.summary)}</p>
       <dl class="case-meta" data-build="draw" data-name="meta">
         ${p.tools ? `<div><dt data-build="type">Tools</dt><dd data-build="type">${esc(p.tools.join(' · '))}</dd></div>` : ''}
