@@ -1,15 +1,21 @@
 /* =========================================================
-   Sound effects (off by default)
+   Sound effects (on by default)
    ---------------------------------------------------------
    All sounds are synthesised with the Web Audio API, so there
-   are no audio files to load. The on/off choice is remembered
-   per visitor. Other scripts call e.g. window.SFX.click().
+   are no audio files to load. Browsers only allow sound after
+   the visitor clicks, taps or presses a key, so sound starts on
+   the first one of those (scrolling alone doesn't count). The
+   speaker button pulses until then. Turning sound off is
+   remembered per visitor. Other scripts call e.g. SFX.click().
    ========================================================= */
 window.SFX = (() => {
   'use strict';
 
-  let enabled = false;
-  try { enabled = localStorage.getItem('sound') === 'on'; } catch (e) { /* storage blocked */ }
+  let enabled = true;
+  try {
+    const saved = localStorage.getItem('sound');
+    if (saved) enabled = saved === 'on';
+  } catch (e) { /* storage blocked */ }
 
   let ctx = null;
   let master = null;
@@ -17,26 +23,42 @@ window.SFX = (() => {
   let lastAt = 0;
   let lastKey = 0;
 
+  const unlocked = () => !!ctx && ctx.state === 'running';
+  const announce = () => document.dispatchEvent(new CustomEvent('sound-change', { detail: enabled }));
+
   function ensure() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = 0.35;
+      master.gain.value = 0.6;
       master.connect(ctx.destination);
       noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      ctx.addEventListener?.('statechange', announce);
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') {
+      // a silent blip inside the click/tap is what unlocks audio on iPhone/iPad
+      const s = ctx.createBufferSource();
+      s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      s.connect(ctx.destination);
+      s.start(0);
+      const p = ctx.resume();
+      if (p && p.then) p.then(announce, () => {});
+    }
     return ctx;
   }
 
-  // Browsers only allow audio after a click/keypress, so wake the context on the first one
-  const wake = () => { if (enabled) ensure(); };
-  addEventListener('pointerdown', wake, { passive: true });
-  addEventListener('keydown', wake);
+  // Start audio on the first click / tap / key press (scrolling doesn't count as permission)
+  let unlockedAt = -1e9; // when a click/tap last started audio
+  const wake = () => {
+    if (!enabled || unlocked()) return;
+    unlockedAt = performance.now();
+    ensure();
+  };
+  ['pointerdown', 'click', 'touchend', 'keydown'].forEach(type => addEventListener(type, wake, { passive: true, capture: true }));
 
   // Keep it from turning into noise when several bots work at once
   function ready(minGap = 18) {
@@ -79,15 +101,21 @@ window.SFX = (() => {
 
   return {
     get enabled() { return enabled; },
+    // true while sound is on but the browser is still waiting for a click/tap
+    get waiting() { return enabled && !unlocked(); },
+    // true right after the click that started audio (so that click isn't also read as "mute")
+    get justStarted() { return performance.now() - unlockedAt < 400; },
 
     set(on) {
       enabled = !!on;
       try { localStorage.setItem('sound', enabled ? 'on' : 'off'); } catch (e) { /* ignore */ }
       if (enabled && ensure()) {
         lastAt = 0;
-        this.done();
+        // play the confirmation chime once the browser has actually started audio
+        const chime = () => { lastAt = 0; this.done(); };
+        if (unlocked()) chime(); else ctx.resume().then(chime, () => {});
       }
-      document.dispatchEvent(new CustomEvent('sound-change', { detail: enabled }));
+      announce();
       return enabled;
     },
     toggle() { return this.set(!enabled); },

@@ -93,7 +93,13 @@ const GOATCOUNTER_CODE = '';
      Sound button
      ======================================================= */
   const soundBtns = [...document.querySelectorAll('[data-action="sound"]')];
-  const syncSound = () => soundBtns.forEach(b => b.setAttribute('aria-pressed', String(!!(window.SFX && window.SFX.enabled))));
+  const syncSound = () => soundBtns.forEach(b => {
+    const on = !!(window.SFX && window.SFX.enabled);
+    const waiting = !!(window.SFX && window.SFX.waiting);
+    b.setAttribute('aria-pressed', String(on));
+    b.classList.toggle('is-waiting', waiting);
+    b.title = waiting ? 'Sound is on: click anywhere to start it' : on ? 'Sound on (click to mute)' : 'Sound off (click to turn on)';
+  });
   syncSound();
   document.addEventListener('sound-change', syncSound);
 
@@ -102,7 +108,11 @@ const GOATCOUNTER_CODE = '';
     if (!btn) return;
     const action = btn.dataset.action;
     if (action === 'theme') { setTheme(root.dataset.theme === 'light' ? 'dark' : 'light'); sfx('click'); }
-    if (action === 'sound' && window.SFX) window.SFX.toggle();
+    if (action === 'sound' && window.SFX) {
+      // If this very click is the one that started audio, keep sound on (play the chime) instead of muting
+      if (window.SFX.justStarted) window.SFX.set(true);
+      else window.SFX.toggle();
+    }
     if (action === 'terminal') term.open();
   });
 
