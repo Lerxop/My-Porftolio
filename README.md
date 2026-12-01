@@ -7,10 +7,10 @@ The footer displays the visitor count when the portfolio runs through its includ
 For hosted use, run one instance of `server.cjs` with `HOST` and `PORT` configured for your host. Set `VISITOR_COUNTER_FILE` to a writable path on persistent storage and `VISITOR_COOKIE_SECURE=1` if visitors reach the site over HTTPS.
 
 - `index.html` contains the introduction, education, bio, skills, credentials, and contact links.
-- `projects.js` contains case studies for Nobi, Tamweeh, Space Echoes, and PICK Preview.
+- `projects.js` contains case studies for Nobi, Tamweeh, Space Echoes, and PICK Preview. It also draws the homepage's Work section as a circuit board: each project is a chip with its own line icon (`icon` in `projects.js`), name and description, wired to a central "MA" core by traces that carry signal pulses. Hovering or focusing a chip lights its traces, and clicking it opens the case study. On phones the chips stack along a bus line.
 - `project.html` displays the selected project. Its address uses a project ID, such as `project.html?p=nobi`.
 - `assets/portrait/` contains the homepage portraits: the glitch portrait for the dark and light themes, the sepia portrait for the NieR-style theme, and the illustrated watercolour portrait for the Steins;Gate-style theme. Their animated glitches respect the system’s reduced-motion preference.
-- `assets/projects/` contains the project screenshots and the credited NASA archival photograph for Space Echoes.
+- `assets/projects/` contains the project screenshots used on the case-study pages, and the credited NASA archival photograph for Space Echoes.
 - `assets/certificates/` contains the two digitally enhanced certificate images, plus the original IEEE Volunteering Certificate PDF and its preview.
 - `styles.css` controls the layout and appearance.
 

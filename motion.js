@@ -5,8 +5,6 @@
    - Lenis smooth scrolling (anchor links included)
    - Hero title breaks apart as you scroll away, reassembles
      when you come back
-   - "Selected work" scrolls sideways on desktop; the bots build
-     each project card as it slides in
    - Skills band that speeds up with your scroll
    - Glitching-letters canvas behind the hero
    Everything here is switched off for "reduce motion".
@@ -111,50 +109,6 @@
         stagger: { each: 0.025, from: 'center' },
       }, 0)
       .to(extras, { y: -50, opacity: 0, filter: 'blur(6px)', ease: 'none', stagger: 0.06 }, 0.35);
-  }
-
-  /* =======================================================
-     10. Selected work scrolls sideways (desktop)
-     ======================================================= */
-  function sidewaysWork() {
-    const section = document.getElementById('work');
-    const track = document.getElementById('work-grid');
-    if (!hasST || reduce || !section || !track) return;
-    const mm = gsap.matchMedia();
-    mm.add('(min-width: 901px)', () => {
-      section.classList.add('is-sideways');
-      const cards = [...track.querySelectorAll('.project')];
-      cards.forEach(c => { c.dataset.lock = 'true'; });
-      const bar = document.createElement('div');
-      bar.className = 'work-progress';
-      bar.innerHTML = '<i></i>';
-      track.after(bar);
-      const fill = bar.querySelector('i');
-
-      const distance = () => Math.max(0, track.scrollWidth - track.clientWidth);
-      const tween = gsap.to(track, {
-        x: () => -distance(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: () => `+=${distance()}`,
-          pin: true,
-          scrub: 0.35,
-          invalidateOnRefresh: true,
-          anticipatePin: 1,
-          onUpdate: self => { fill.style.transform = `scaleX(${self.progress})`; },
-        },
-      });
-      return () => {
-        tween.scrollTrigger && tween.scrollTrigger.kill();
-        tween.kill();
-        gsap.set(track, { clearProps: 'transform' });
-        section.classList.remove('is-sideways');
-        cards.forEach(c => { delete c.dataset.lock; });
-        bar.remove();
-      };
-    });
   }
 
   /* =======================================================
@@ -291,7 +245,6 @@
   }
 
   /* ---------- Boot ---------- */
-  sidewaysWork();
   marquee();
   document.querySelectorAll('.letter-glitch').forEach(letterGlitch);
 

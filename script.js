@@ -80,7 +80,7 @@
   // The base pace applies to every page. Case studies can adjust it with data-build-speed.
   // Section work runs faster than the intro and the bots' final poses.
   const DEFAULT_BUILD_SPEED = 0.75;
-  const BUILD_BOOST = 6;
+  const BUILD_BOOST = 4.8;
   const MOVE_PACE = 3;
   const BASE_SPEED = DEFAULT_BUILD_SPEED * (parseFloat(root.dataset.buildSpeed) || 1);
   let SPEED = BASE_SPEED * BUILD_BOOST;
@@ -590,7 +590,7 @@
   async function chatter(sec, items) {
     const has = sel => items.some(el => el.matches(sel));
     const offers = [];
-    if (has('.card, .stat, .step')) offers.push('I’ll take the cards');
+    if (has('.card, .stat, .step, .chip')) offers.push('I’ll take the cards');
     if (has('h1, h2')) offers.push('headings are mine');
     if (has('.btn')) offers.push('I’ve got the buttons');
     if (has('.tags li')) offers.push('tags, tags, tags…');

@@ -439,6 +439,17 @@ button.nav-cta { border: 0; cursor: pointer; }
 .hero-media img { display: block; width: 100%; height: auto; }
 .portrait-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
 .portrait-fx.is-active { visibility: visible; }
+/* the dark/light photo is framed tighter than the NieR and Steins;Gate portraits:
+   scale it so the head and shoulders match their size and height */
+:root:is([data-theme="dark"], [data-theme="light"]) .hero-media > :is(img, .portrait-fx) { transform: scale(.84); transform-origin: 50% 38%; }
+:root:is([data-theme="dark"], [data-theme="light"]) .hero-media {
+  -webkit-mask-image:
+    linear-gradient(to bottom, #000 0%, #000 44%, rgba(0, 0, 0, .5) 66%, transparent 88%),
+    linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
+  mask-image:
+    linear-gradient(to bottom, #000 0%, #000 44%, rgba(0, 0, 0, .5) 66%, transparent 88%),
+    linear-gradient(to right, transparent 0%, #000 9%, #000 91%, transparent 100%);
+}
 .gallery-item figcaption {
   padding: 12px 5px 2px;
   color: var(--muted);
@@ -474,23 +485,165 @@ button.nav-cta { border: 0; cursor: pointer; }
 
 /* ---------- Work ---------- */
 
-.work-grid {
+/* The board: chips wired to a core by traces (built by projects.js) */
+.pcb-caption { margin: -18px 0 28px; font: 500 13px/1.5 var(--font-mono); color: var(--subtle); }
+.pcb {
+  --board: color-mix(in srgb, var(--card) 82%, transparent);
+  --dots: color-mix(in srgb, var(--line-strong) 80%, transparent);
+  --trace: color-mix(in srgb, var(--accent) 22%, var(--line-strong));
+  --signal: var(--accent);
+  --chip: #070a14;
+  --chip-line: color-mix(in srgb, var(--accent) 22%, var(--line-strong));
+  --chip-ink: var(--ink);
+  --chip-sub: var(--muted);
+  --pin: color-mix(in srgb, var(--subtle) 80%, transparent);
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 20px;
-}
-.project { grid-column: span 5; display: flex; flex-direction: column; padding: 12px; }
-.project.wide { grid-column: span 7; }
-.project-media {
-  height: clamp(220px, 26vw, 340px);
-  border-radius: 12px;
+  grid-template-columns: minmax(0, 1fr) clamp(120px, 13vw, 168px) minmax(0, 1fr);
+  grid-template-rows: repeat(var(--rows, 2), auto);
+  gap: 56px clamp(70px, 8vw, 120px);
+  padding: 56px 52px;
   border: 1px solid var(--line-strong);
-  background: var(--card);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle, var(--dots) 1px, transparent 1.4px) 0 0 / 22px 22px,
+    var(--board);
+  isolation: isolate;
 }
-.project-body { padding: 20px 10px 10px; }
-.project-meta { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--subtle); }
-.project h3 { margin: 6px 0 8px; font-size: 26px; }
-.project p { color: var(--muted); font-size: 15px; }
+.pcb-traces { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; overflow: visible; pointer-events: none; }
+.pcb-traces .trace { fill: none; stroke: var(--trace); stroke-width: 2; stroke-linejoin: round; transition: stroke .25s ease; }
+.pcb-traces .pulse { fill: none; stroke: var(--signal); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 5 95; stroke-dashoffset: 100; opacity: .75; animation: pcb-pulse 3s linear infinite; }
+.pcb-traces .trace.hot { stroke: color-mix(in srgb, var(--signal) 70%, transparent); }
+.pcb-traces .pulse.hot { opacity: 1; stroke-width: 3; animation-duration: 1.1s !important; filter: drop-shadow(0 0 4px var(--signal)); }
+.pcb-traces .via { fill: var(--board); stroke: var(--trace); stroke-width: 1.6; }
+@keyframes pcb-pulse { to { stroke-dashoffset: 0; } }
+.pcb-silk {
+  position: absolute;
+  right: 20px;
+  bottom: 14px;
+  font: 500 10px/1 var(--font-mono);
+  letter-spacing: .2em;
+  color: var(--subtle);
+  opacity: .8;
+}
+
+/* the core */
+.pcb-core {
+  position: relative;
+  z-index: 1;
+  grid-column: 2;
+  grid-row: 1 / span var(--rows, 2);
+  align-self: center;
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  aspect-ratio: 1;
+  padding: 18px 10px;
+  border: 1px solid var(--chip-line);
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--chip-ink);
+  box-shadow: 0 20px 40px -24px rgba(0, 0, 0, .8);
+}
+.pcb-core::before, .pcb-core::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  width: 8px;
+  background: repeating-linear-gradient(180deg, var(--pin) 0 4px, transparent 4px 11px);
+}
+.pcb-core::before { left: -8px; }
+.pcb-core::after { right: -8px; }
+.pcb-core b { font: 700 clamp(28px, 3vw, 40px)/1 var(--font-display); letter-spacing: .04em; }
+.pcb-core-ref, .pcb-core-sub { font: 500 10px/1 var(--font-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--chip-sub); }
+
+/* a chip */
+.chip {
+  position: relative;
+  z-index: 1;
+  grid-row: var(--row);
+  grid-column: var(--col);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 24px 20px;
+  border: 1px solid var(--chip-line);
+  border-radius: 8px;
+  background: var(--chip);
+  color: var(--chip-ink);
+  box-shadow: 0 18px 36px -26px rgba(0, 0, 0, .9);
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease, border-color .3s ease;
+}
+/* pins along both long edges */
+.chip::before, .chip::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  width: 8px;
+  background: repeating-linear-gradient(180deg, var(--pin) 0 4px, transparent 4px 12px);
+  transition: background .3s ease;
+}
+.chip::before { left: -8px; }
+.chip::after { right: -8px; }
+.chip-notch {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 22px;
+  height: 11px;
+  border: 1px solid var(--chip-line);
+  border-top: 0;
+  border-radius: 0 0 11px 11px;
+  background: var(--board);
+  transform: translateX(-50%);
+}
+.chip-top { display: flex; align-items: center; gap: 10px; }
+.chip-ref { display: inline-flex; align-items: center; gap: 7px; font: 600 11px/1 var(--font-mono); color: var(--signal); }
+.chip-ref::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; } /* pin-1 dot */
+.chip-meta { font: 500 11px/1.3 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--chip-sub); }
+.chip-head { display: flex; align-items: center; gap: 14px; }
+.chip-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border: 1px dashed color-mix(in srgb, var(--chip-ink) 35%, transparent);
+  border-radius: 50%;
+  color: var(--signal);
+}
+.chip-icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.chip-icon svg circle[r="1.1"] { fill: currentColor; }
+.chip h3 { margin: 0; font-size: clamp(22px, 2.2vw, 28px); letter-spacing: .02em; }
+.chip h3 a { color: inherit; }
+.chip p { margin: 0; color: var(--chip-sub); font-size: 15px; line-height: 1.6; }
+.chip-cta { margin-top: auto; font: 500 12px/1 var(--font-mono); letter-spacing: .06em; color: var(--chip-sub); transition: color .2s ease, transform .2s ease; }
+.chip .stretched::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.chip .stretched:focus-visible { outline: none; }
+.chip:focus-within { outline: 2px solid var(--signal); outline-offset: 4px; }
+.chip:hover, .chip:focus-within { transform: translateY(-4px); border-color: color-mix(in srgb, var(--signal) 55%, transparent); box-shadow: 0 26px 44px -24px rgba(0, 0, 0, .9), 0 0 0 1px color-mix(in srgb, var(--signal) 25%, transparent); }
+.chip:hover::before, .chip:hover::after, .chip:focus-within::before, .chip:focus-within::after { background: repeating-linear-gradient(180deg, var(--signal) 0 4px, transparent 4px 12px); }
+.chip:hover .chip-cta, .chip:focus-within .chip-cta { color: var(--signal); transform: translateX(4px); }
+
+/* stacked: the core on top, chips hang off a bus line on the left */
+@media (max-width: 900px) {
+  .pcb { grid-template-columns: minmax(0, 1fr); gap: 36px; padding: 40px 18px 48px 46px; }
+  .pcb-core { grid-column: 1; grid-row: 1; justify-self: start; width: 132px; }
+  .chip { grid-column: 1; grid-row: auto; }
+  .pcb-silk { right: 14px; bottom: 12px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcb-traces .pulse { animation: none; opacity: 0; }
+  .chip { transition: none; }
+}
+:root[data-theme="nier"] .pcb { --board: var(--card); --chip: var(--ink); --chip-ink: var(--bg); --chip-sub: color-mix(in srgb, var(--bg) 78%, transparent); --chip-line: var(--ink); --signal: var(--ink); --trace: color-mix(in srgb, var(--ink) 45%, transparent); --pin: color-mix(in srgb, var(--ink) 70%, transparent); border-radius: 0; }
+:root[data-theme="nier"] .chip, :root[data-theme="nier"] .pcb-core { border-radius: 0; }
+:root[data-theme="nier"] .chip-ref, :root[data-theme="nier"] .chip-icon { color: var(--bg); }
+:root[data-theme="steins"] .pcb { --board: color-mix(in srgb, var(--card) 88%, transparent); --chip: #24232c; --chip-ink: #f1ede4; --chip-sub: rgba(241, 237, 228, .72); --chip-line: #24232c; --signal: var(--accent); --trace: color-mix(in srgb, var(--ink) 40%, transparent); --pin: rgba(36, 35, 44, .7); border-radius: 4px; }
+:root[data-theme="steins"] .chip-ref, :root[data-theme="steins"] .chip-icon { color: #e0a46a; }
+:root[data-theme="steins"] .chip { border-radius: 4px; }
 
 .certificate-note { margin-top: 12px; color: var(--muted); }
 .certificate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
@@ -682,30 +835,13 @@ button.nav-cta { border: 0; cursor: pointer; }
 
 /* ---------- Project cards (links to case studies) ---------- */
 
-.project { position: relative; transition: border-color .25s ease, transform .3s ease; }
-.project:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
-.project .stretched::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.project .stretched:focus-visible { outline: none; }
-.project:focus-within { outline: 2px solid var(--ink); outline-offset: 3px; }
-.project-media { overflow: hidden; }
-.project-media img, .case-cover img, .gallery-item img {
+.case-cover img, .gallery-item img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform .6s cubic-bezier(.2, .8, .2, 1);
 }
-.project[data-name="tamweeh"] .project-media { background: #171a2c; }
-.project[data-name="tamweeh"] .project-media img { object-fit: contain; }
-.project:hover .project-media img { transform: scale(1.04); }
-.project-cta {
-  display: inline-block;
-  margin-top: 14px;
-  font: 500 13px/1 var(--font-mono);
-  color: var(--muted);
-  transition: color .2s ease, transform .2s ease;
-}
-.project:hover .project-cta { color: var(--ink); transform: translateX(4px); }
 
 /* ---------- Case-study page ---------- */
 
@@ -790,7 +926,6 @@ button.nav-cta { border: 0; cursor: pointer; }
   .hero { grid-template-columns: 1fr; gap: 40px; padding-block: 56px 40px; }
   .hero-media { width: min(100%, 480px); margin-block: 0 -24px; }
   .about-grid { grid-template-columns: 1fr; gap: 40px; }
-  .project, .project.wide { grid-column: span 12; }
   .certificate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1321,34 +1456,6 @@ button.nav-cta { border: 0; cursor: pointer; }
 .marquee-track i { font-style: normal; font-size: .5em; color: var(--accent-2); }
 .marquee-track .outline { color: transparent; -webkit-text-stroke: 1.2px var(--muted); }
 
-/* Selected work, sideways (desktop) */
-#work.is-sideways {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 100vh;
-  padding-block: 64px 48px;
-  overflow: hidden;
-}
-#work.is-sideways .section-head { margin-bottom: 32px; }
-#work.is-sideways .work-grid { display: flex; gap: 24px; will-change: transform; }
-#work.is-sideways .project { flex: 0 0 auto; width: clamp(360px, 36vw, 520px); }
-#work.is-sideways .project.wide { width: clamp(460px, 48vw, 700px); }
-#work.is-sideways .project-media { height: clamp(200px, 33vh, 360px); }
-.work-progress {
-  height: 2px;
-  margin-top: 32px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: var(--line-strong);
-}
-.work-progress i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent-2), var(--accent));
-  transform: scaleX(0);
-  transform-origin: left center;
-}
 
 /* Scroll hint */
 .scroll-hint {
@@ -1622,7 +1729,7 @@ button.nav-cta { border: 0; cursor: pointer; }
 
 /* type: tracked uppercase labels, square markers before section headings */
 :root[data-theme="nier"] .eyebrow,
-:root[data-theme="nier"] .project-meta,
+:root[data-theme="nier"] .chip-meta,
 :root[data-theme="nier"] .nav-links,
 :root[data-theme="nier"] .contact-menu-title { letter-spacing: .14em; }
 :root[data-theme="nier"] .section-head h2::before,
@@ -1648,13 +1755,10 @@ button.nav-cta { border: 0; cursor: pointer; }
   background: var(--card);
   box-shadow: var(--panel-shadow);
 }
-:root[data-theme="nier"] .project-media,
-:root[data-theme="nier"] .project-media img,
 :root[data-theme="nier"] .gallery-item img,
 :root[data-theme="nier"] .certificate img,
 :root[data-theme="nier"] .case-cover,
 :root[data-theme="nier"] .case-cover img { border-radius: 0; }
-:root[data-theme="nier"] .project:hover { border-color: var(--ink); }
 
 /* buttons: rectangular menu items with a square marker; invert on hover */
 :root[data-theme="nier"] .btn {
@@ -1759,7 +1863,6 @@ button.nav-cta { border: 0; cursor: pointer; }
 
 /* progress + build log */
 :root[data-theme="nier"] .build-progress i { background: var(--ink); box-shadow: none; }
-:root[data-theme="nier"] .work-progress i { background: var(--ink); }
 :root[data-theme="nier"] .marquee { border-radius: 0; }
 
 /* terminal in parchment colours */
@@ -1845,7 +1948,6 @@ button.nav-cta { border: 0; cursor: pointer; }
 
 /* type: a fine serif-like elegance via wider tracking on labels */
 :root[data-theme="steins"] .eyebrow,
-:root[data-theme="steins"] .project-meta { letter-spacing: .16em; }
 :root[data-theme="steins"] .section-head h2,
 :root[data-theme="steins"] .case-h2 { font-weight: 500; letter-spacing: -0.02em; }
 
@@ -1860,7 +1962,6 @@ button.nav-cta { border: 0; cursor: pointer; }
   backdrop-filter: blur(2px);
   box-shadow: 0 18px 40px -30px rgba(35, 34, 43, .35);
 }
-:root[data-theme="steins"] .project:hover { border-color: var(--ink); }
 
 /* buttons: ink outline; primary is rust red */
 :root[data-theme="steins"] .btn { border-radius: 2px; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); box-shadow: none; }
@@ -1907,7 +2008,6 @@ button.nav-cta { border: 0; cursor: pointer; }
 :root[data-theme="steins"] .build-log-list li > i { background: var(--accent) !important; }
 :root[data-theme="steins"] .build-log-list b { color: var(--ink) !important; }
 :root[data-theme="steins"] .build-progress i,
-:root[data-theme="steins"] .work-progress i { background: linear-gradient(90deg, #4f9a7a, #3d8a86, #c9a24a, #b3402c); box-shadow: none; }
 
 /* terminal: dark instrument on the paper */
 :root[data-theme="steins"] .term { background: rgba(240, 236, 228, .5); }
@@ -1992,8 +2092,17 @@ button.nav-cta { border: 0; cursor: pointer; }
 :root[data-theme="steins"] .section :is(p, h1, h2, h3, li) {
   text-shadow: 0 0 3px rgba(241, 237, 228, .95), 0 0 10px rgba(241, 237, 228, .8);
 }
+:root[data-theme="steins"] .chip :is(p, h3) { text-shadow: none; }
 /* gears worn down with the grunge texture (steins.js sets --grunge) */
-.sg-gear, .sg-clock { -webkit-mask-image: var(--grunge, none); mask-image: var(--grunge, none); -webkit-mask-size: 320px; mask-size: 320px; }
+.sg-gear, .sg-clock {
+  -webkit-mask-image: var(--grunge, none);
+  mask-image: var(--grunge, none);
+  /* one stretched copy per gear: no tiling, so no browser can cut a gear off at a tile edge */
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
 .sg-anchor.tr { right: 0; top: 0; }
 .sg-anchor.bl { left: 0; bottom: 0; }
 .sg-anchor.br { right: 0; bottom: 0; }

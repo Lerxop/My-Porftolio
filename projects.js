@@ -1,7 +1,8 @@
-/* Project content shared by the work grid, case studies, and terminal. */
+/* Project content shared by the work board, case studies, and terminal. */
 window.PROJECTS = [
   {
     id: 'nobi',
+    icon: "<path d='M5 15a7 7 0 1 1 14 0v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z'/><circle cx='9.5' cy='13.5' r='1.1'/><circle cx='14.5' cy='13.5' r='1.1'/><path d='M12 4.6V2.4M17.6 6.2l1.5-1.5M6.4 6.2 4.9 4.7'/>",   // line icon, 24×24, drawn with currentColor
     title: 'Nobi',
     category: 'Windows desktop app',
     year: '2026',
@@ -22,6 +23,7 @@ window.PROJECTS = [
   },
   {
     id: 'tamweeh',
+    icon: "<path d='M2.5 9c3-2 6-1.6 9.5 0 3.5-1.6 6.5-2 9.5 0-.3 4.6-2.8 7-5.5 7-2 0-3-1.5-4-3-1 1.5-2 3-4 3-2.7 0-5.2-2.4-5.5-7z'/><circle cx='7.6' cy='11.4' r='1.4'/><circle cx='16.4' cy='11.4' r='1.4'/><path d='M12 18.5v3'/>",   // line icon, 24×24, drawn with currentColor
     title: 'Tamweeh',
     category: 'Multiplayer web game',
     year: '2026',
@@ -42,6 +44,7 @@ window.PROJECTS = [
   },
   {
     id: 'space-echoes',
+    icon: "<circle cx='10' cy='14' r='4.6'/><path d='M3.4 17.6c2.2-1.7 8.6-5.8 12.6-6.9 2.4-.6 3.1-.1 2.6.9'/><path d='M15 4.6a5 5 0 0 1 4.4 4.4M15.4 1.8a8 8 0 0 1 6.8 6.8'/>",   // line icon, 24×24, drawn with currentColor
     title: 'Space Echoes',
     category: 'NASA Space Apps Challenge',
     year: '2026',
@@ -62,6 +65,7 @@ window.PROJECTS = [
   },
   {
     id: 'pick',
+    icon: "<path d='M5 8h14l-1.2 12.5H6.2z'/><path d='M9 8V6.5a3 3 0 0 1 6 0V8'/><path d='m9.4 14.3 2 2 3.6-3.6'/>",   // line icon, 24×24, drawn with currentColor
     title: 'PICK Preview',
     category: 'Flutter ordering concept',
     year: '2026',
@@ -90,18 +94,112 @@ window.PROJECTS = [
   const urlFor = p => `project.html?p=${encodeURIComponent(p.id)}`;
   const image = (item, loading = 'lazy') => `<img src="assets/projects/${esc(item.file)}" alt="${esc(item.alt)}" loading="${loading}" decoding="async">`;
 
-  const grid = document.getElementById('work-grid');
-  if (grid) {
-    grid.innerHTML = projects.map((p, i) => `
-      <article class="card project${i % 4 === 0 || i % 4 === 3 ? ' wide' : ''}" data-section="${esc(p.title)}" data-build="draw" data-name="${esc(p.id)}">
-        <div class="project-media" data-build="draw" data-name="cover">${image(p.cover)}</div>
-        <div class="project-body">
-          <span class="project-meta" data-build="type">${esc(p.category)} · ${esc(p.year)}</span>
-          <h3 data-build="type"><a class="stretched" href="${urlFor(p)}" data-track="project/${esc(p.id)}">${esc(p.title)}</a></h3>
-          <p data-build="type">${esc(p.summary)}</p>
-          <span class="project-cta" aria-hidden="true">View case study →</span>
+  /* ---------- Work: a circuit board ----------
+     Each project is a chip (pins, pin-1 dot, designator, icon, name,
+     description) wired to a central core by PCB traces that carry
+     signal pulses. Hovering or focusing a chip lights its traces.
+     On narrow screens the chips stack and hang off a bus line. */
+  const board = document.getElementById('work-board');
+  if (board) {
+    const rows = Math.ceil(projects.length / 2);
+    board.style.setProperty('--rows', rows);
+    board.innerHTML = `
+      <svg class="pcb-traces" aria-hidden="true"></svg>
+      <span class="pcb-silk" aria-hidden="true">MALIK-AD · WORK BOARD · REV ${esc(projects[0]?.year || '')}</span>
+      <div class="pcb-core" aria-hidden="true">
+        <span class="pcb-core-ref">U0</span>
+        <b>MA</b>
+        <span class="pcb-core-sub">${projects.length} modules</span>
+      </div>
+      ${projects.map((p, i) => `
+      <article class="chip" data-chip="${i}" data-section="${esc(p.title)}" data-build="draw" data-name="${esc(p.id)}" style="--row:${Math.floor(i / 2) + 1};--col:${i % 2 ? 3 : 1}">
+        <span class="chip-notch" aria-hidden="true"></span>
+        <div class="chip-top">
+          <span class="chip-ref" aria-hidden="true">U${i + 1}</span>
+          <span class="chip-meta" data-build="type">${esc(p.category)} · ${esc(p.year)}</span>
         </div>
-      </article>`).join('');
+        <div class="chip-head">
+          <span class="chip-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${p.icon || ''}</svg></span>
+          <h3 data-build="type"><a class="stretched" href="${urlFor(p)}" data-track="project/${esc(p.id)}">${esc(p.title)}</a></h3>
+        </div>
+        <p data-build="type">${esc(p.summary)}</p>
+        <span class="chip-cta" aria-hidden="true">Case study →</span>
+      </article>`).join('')}`;
+
+    const svg = board.querySelector('.pcb-traces');
+    const core = board.querySelector('.pcb-core');
+    const chips = [...board.querySelectorAll('.chip')];
+    const NS = 'http://www.w3.org/2000/svg';
+
+    // route two traces from every chip to the core (or down a bus line when stacked)
+    function route() {
+      const b = board.getBoundingClientRect();
+      if (!b.width) return;
+      const rel = r => ({ l: r.left - b.left, r: r.right - b.left, t: r.top - b.top, b: r.bottom - b.top, cy: (r.top + r.bottom) / 2 - b.top });
+      const C = rel(core.getBoundingClientRect());
+      svg.setAttribute('viewBox', `0 0 ${b.width.toFixed(0)} ${b.height.toFixed(0)}`);
+      const sides = { left: [], right: [], below: [] };
+      const R = chips.map(ch => rel(ch.getBoundingClientRect()));
+      R.forEach((r, i) => (r.r <= C.l ? sides.left : r.l >= C.r ? sides.right : sides.below).push(i));
+      let out = '';
+      const vias = [];
+      const add = (d, i, k) => {
+        out += `<path class="trace" data-for="${i}" d="${d}"/>`;
+        out += `<path class="pulse" data-for="${i}" d="${d}" pathLength="100" style="animation-duration:${(2.6 + ((i * 7 + k * 3) % 5) * 0.45).toFixed(2)}s;animation-delay:-${((i * 1.3 + k * 0.7) % 3).toFixed(2)}s"/>`;
+      };
+      for (const side of ['left', 'right']) {
+        const list = sides[side];
+        const dir = side === 'left' ? 1 : -1;
+        list.forEach((i, n) => {
+          const r = R[i];
+          [-1, 1].forEach((lane, k) => {
+            const sx = side === 'left' ? r.r + 8 : r.l - 8;
+            const sy = r.cy + lane * 16;
+            const py = C.t + ((n + 0.5) / list.length) * (C.b - C.t) + lane * 9;
+            const ex = side === 'left' ? C.l - 6 : C.r + 6;
+            const dy = py - sy;
+            let x1 = ex - dir * (26 + Math.abs(dy) + (lane > 0 ? 10 : 0));
+            if (dir * (x1 - sx) < 8) x1 = sx + dir * 8;
+            const x2 = x1 + dir * Math.abs(dy);
+            add(`M${sx.toFixed(1)} ${sy.toFixed(1)}H${x1.toFixed(1)}L${x2.toFixed(1)} ${py.toFixed(1)}H${ex.toFixed(1)}`, i, k);
+            vias.push([x1, sy], [x2, py]);
+          });
+        });
+      }
+      // stacked: a bus runs down the left edge from the core to each chip
+      sides.below.forEach((i, n) => {
+        const r = R[i];
+        [-1, 1].forEach((lane, k) => {
+          const bx = 14 + k * 9;
+          const sy = r.cy + lane * 14;
+          const top = C.b + 14 + k * 9;
+          const cx = C.l + 22 + k * 9;
+          add(`M${cx.toFixed(1)} ${C.b.toFixed(1)}V${top.toFixed(1)}H${bx.toFixed(1)}V${sy.toFixed(1)}H${(r.l - 8).toFixed(1)}`, i, k);
+          if (n === 0) vias.push([bx, top]);
+          vias.push([bx, sy]);
+        });
+      });
+      out += vias.map(([x, y]) => `<circle class="via" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"/>`).join('');
+      svg.innerHTML = out;
+    }
+
+    // light a chip's traces while it is hovered or focused
+    const hot = (i, on) => svg.querySelectorAll(`[data-for="${i}"]`).forEach(el => el.classList.toggle('hot', on));
+    chips.forEach(ch => {
+      const i = ch.dataset.chip;
+      ch.addEventListener('pointerenter', () => hot(i, true));
+      ch.addEventListener('pointerleave', () => hot(i, false));
+      ch.addEventListener('focusin', () => hot(i, true));
+      ch.addEventListener('focusout', () => hot(i, false));
+    });
+
+    let raf = 0;
+    const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(route); };
+    if ('ResizeObserver' in window) new ResizeObserver(later).observe(board);
+    addEventListener('resize', later);
+    document.addEventListener('theme-change', later);
+    if (document.fonts) document.fonts.ready.then(later);
+    later();
   }
 
   const hero = document.getElementById('case-hero');
