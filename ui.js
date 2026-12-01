@@ -164,7 +164,7 @@ const GOATCOUNTER_CODE = '';
   const THEMES = ['nier', 'steins'];
   const HIDDEN_THEMES = ['dark', 'light'];
   const THEME_NAMES = { dark: 'Dark', light: 'Light', nier: 'NieR', steins: 'Steins;Gate' };
-  const THEME_COLOR = { dark: '#02050e', light: '#f7f8fc', nier: '#d1ccb4', steins: '#0b0907' };
+  const THEME_COLOR = { dark: '#02050e', light: '#f7f8fc', nier: '#d1ccb4', steins: '#f1ede4' };
   const themeBtns = [...document.querySelectorAll('[data-action="theme"]')];
   const portraitImg = document.querySelector('.hero-media img[data-src-nier]');
   const nextTheme = () => THEMES[(THEMES.indexOf(root.dataset.theme) + 1) % THEMES.length];

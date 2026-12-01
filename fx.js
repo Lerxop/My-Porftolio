@@ -220,7 +220,7 @@
 
     // NieR theme: monochrome tears on the sepia portrait (no colour split)
     // NieR and Steins;Gate: tears in the portrait's own tones, no magenta/cyan split
-    const MONO_BG = { nier: '#d1ccb4', steins: '#0b0907' };
+    const MONO_BG = { nier: '#d1ccb4', steins: '#f1ede4' };
     const mono = () => document.documentElement.dataset.theme in MONO_BG;
     const baseColor = () => MONO_BG[document.documentElement.dataset.theme] || BG;
     // draw part of the photo (canvas coordinates) at a sideways offset

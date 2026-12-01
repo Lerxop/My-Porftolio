@@ -9,7 +9,7 @@ For hosted use, run one instance of `server.cjs` with `HOST` and `PORT` configur
 - `index.html` contains the introduction, education, bio, skills, credentials, and contact links.
 - `projects.js` contains case studies for Nobi, Tamweeh, Space Echoes, and PICK Preview.
 - `project.html` displays the selected project. Its address uses a project ID, such as `project.html?p=nobi`.
-- `assets/portrait/` contains the homepage portraits: the glitch portrait for the dark and light themes, the sepia portrait for the NieR-style theme, and the amber portrait for the Steins;Gate-style theme. Their animated glitches respect the system’s reduced-motion preference.
+- `assets/portrait/` contains the homepage portraits: the glitch portrait for the dark and light themes, the sepia portrait for the NieR-style theme, and the illustrated watercolour portrait for the Steins;Gate-style theme. Their animated glitches respect the system’s reduced-motion preference.
 - `assets/projects/` contains the project screenshots and the credited NASA archival photograph for Space Echoes.
 - `assets/certificates/` contains the two digitally enhanced certificate images, plus the original IEEE Volunteering Certificate PDF and its preview.
 - `styles.css` controls the layout and appearance.
@@ -19,7 +19,7 @@ The navigation includes a theme switch, an optional sound toggle, and an interac
 The theme button switches between two themes:
 
 - **NieR-style** (default): parchment colours, square panels, inverted menu highlights, sepia portrait.
-- **Steins;Gate-style**: near-black and amber, a nixie-tube readout above the name, panels with amber corner brackets, an amber portrait and an amber CRT terminal.
+- **Steins;Gate-style**: washed-out watercolour paper with faded stains, slowly turning gears (one with a coloured gradient ring), a clock ring, debris drifting through empty space, a nixie-tube readout above the name and an illustrated watercolour portrait. An opening sequence (gears spinning up, a clock hand sweeping, nixie digits settling, glitch slices) plays when the page opens in this theme (once per visit) and whenever you switch to it; click or press any key to skip. `steins.js` builds the gears, debris and opening.
 
 The terminal command `theme nier` or `theme steins` switches directly. The dark and light themes are still in the code but switched off. To bring them back, add them to `THEMES` in `ui.js` and update the theme line in the `<head>` script of both HTML files.
 
