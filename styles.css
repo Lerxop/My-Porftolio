@@ -3,14 +3,15 @@
    ========================================================= */
 
 :root {
-  --bg: #f4f3ee;
-  --ink: #131313;
-  --muted: #6b6a64;
-  --line: #dcdad2;
-  --card: #ffffff;
-  --dot: #d3d1c8;
-  --ph-line: #d9d7cf;
-  --live: #19b36b;
+  color-scheme: dark;
+  --bg: #0c0c0e;
+  --ink: #f1f0eb;
+  --muted: #9b9a92;
+  --line: #2a2a2f;
+  --card: #151518;
+  --dot: #232328;
+  --ph-line: #2e2e34;
+  --live: #22c47a;
 
   --font-display: "Space Grotesk", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -19,18 +20,6 @@
   --wrap: 1180px;
   --gutter: 24px;
   --radius: 20px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f0f11;
-    --ink: #f1f0eb;
-    --muted: #9b9a92;
-    --line: #2a2a2f;
-    --card: #17171a;
-    --dot: #26262b;
-    --ph-line: #2e2e33;
-  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }

@@ -22,7 +22,7 @@ python3 -m http.server 8000
 | File         | What's in it |
 |--------------|--------------|
 | `index.html` | The layout and all the placeholder text. This is where your info goes. |
-| `styles.css` | Layout, colours (light + dark), and the bot/selection-box styles. |
+| `styles.css` | Layout, dark colour theme, and the bot/selection-box styles. |
 | `script.js`  | The bots: who they are, how they draw/type, and the scroll-to-continue logic. |
 
 ## Adding your info
