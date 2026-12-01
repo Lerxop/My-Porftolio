@@ -1973,13 +1973,12 @@ button.nav-cta { border: 0; cursor: pointer; }
 }
 .sg-world svg { position: absolute; overflow: visible; }
 .sg-anchor { position: absolute; width: 0; height: 0; }
-/* a faint paper glow keeps text readable over the gears and ink splashes */
+/* a faint paper glow keeps text readable over the gears */
 :root[data-theme="steins"] .section :is(p, h1, h2, h3, li) {
   text-shadow: 0 0 3px rgba(241, 237, 228, .95), 0 0 10px rgba(241, 237, 228, .8);
 }
 /* gears worn down with the grunge texture (steins.js sets --grunge) */
 .sg-gear, .sg-clock { -webkit-mask-image: var(--grunge, none); mask-image: var(--grunge, none); -webkit-mask-size: 320px; mask-size: 320px; }
-.sg-splash { position: absolute; left: 0; bottom: 0; width: 100%; pointer-events: none; mix-blend-mode: multiply; opacity: .85; }
 .sg-anchor.tr { right: 0; top: 0; }
 .sg-anchor.bl { left: 0; bottom: 0; }
 /* meshing gears: each turns from its own starting angle at a speed set by its teeth */
