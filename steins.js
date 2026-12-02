@@ -147,25 +147,64 @@
     return svg;
   }
 
-  // the grey ring gear with a clock inside: second hand ticks, minute hand creeps
+  // the grey ring gear with a clock inside: second hand ticks, minute hand creeps.
+  // Ring and face are bitmaps and the hands are plain elements, so the turning
+  // parts are cheap layer rotations instead of an SVG repainted every frame.
   function clockGear(size) {
     const m = size / 26;
     const R = size / 2;
-    const svg = el('svg', { viewBox: `${-R} ${-R} ${size} ${size}`, width: size, height: size, class: 'sg-clock' });
-    const ring = el('g', { class: 'sg-turn', style: '--dur:300s;--turn:360deg;--a0:0deg' }, svg);
-    el('path', { d: gearD({ teeth: 24, m, style: 'ring', slots: 10 }), fill: 'rgba(44,42,58,.42)', 'fill-rule': 'evenodd' }, ring);
-    const face = el('g', { fill: 'none', stroke: 'rgba(30,29,38,.5)', 'stroke-width': 1.2 }, svg);
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    const px = Math.ceil(size * dpr);
+    const mask = grungeTile('mask');
+    const bitmap = draw => {
+      const c = document.createElement('canvas');
+      c.width = c.height = px;
+      const x = c.getContext('2d');
+      x.setTransform(dpr, 0, 0, dpr, px / 2, px / 2);
+      draw(x);
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.globalCompositeOperation = 'destination-in';
+      x.drawImage(mask, 0, 0, px, px);
+      const img = new Image();
+      img.alt = '';
+      img.width = img.height = size;
+      c.toBlob(b => { if (b) img.src = URL.createObjectURL(b); });
+      return img;
+    };
+    const wrap = document.createElement('div');
+    wrap.className = 'sg-clock';
+    wrap.style.width = wrap.style.height = size + 'px';
+    const ring = bitmap(x => {
+      x.fillStyle = 'rgba(44,42,58,.42)';
+      x.fill(new Path2D(gearD({ teeth: 24, m, style: 'ring', slots: 10 })), 'evenodd');
+    });
+    ring.className = 'sg-clock-ring';
     const rFace = R * 0.6;
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * TAU;
-      el('line', { x1: Math.cos(a) * rFace * 0.86, y1: Math.sin(a) * rFace * 0.86, x2: Math.cos(a) * rFace, y2: Math.sin(a) * rFace }, face);
-    }
-    const minute = el('g', { class: 'sg-turn', style: '--dur:3600s;--turn:360deg;--a0:40deg' }, svg);
-    el('rect', { x: -2, y: -rFace * 0.78, width: 4, height: rFace * 0.86, fill: 'rgba(30,29,38,.6)' }, minute);
-    const second = el('g', { class: 'sg-turn sg-tick', style: '--dur:60s;--turn:360deg;--a0:0deg' }, svg);
-    el('line', { x1: 0, y1: rFace * 0.15, x2: 0, y2: -rFace * 0.95, stroke: 'rgba(154,54,38,.65)', 'stroke-width': 1.4 }, second);
-    el('circle', { r: 3.5, fill: 'rgba(35,34,43,.55)' }, svg);
-    return svg;
+    const face = bitmap(x => {
+      x.strokeStyle = 'rgba(30,29,38,.5)';
+      x.lineWidth = 1.2;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU;
+        x.beginPath();
+        x.moveTo(Math.cos(a) * rFace * 0.86, Math.sin(a) * rFace * 0.86);
+        x.lineTo(Math.cos(a) * rFace, Math.sin(a) * rFace);
+        x.stroke();
+      }
+      x.fillStyle = 'rgba(35,34,43,.55)';
+      x.beginPath();
+      x.arc(0, 0, 3.5, 0, TAU);
+      x.fill();
+    });
+    const hand = (cls, w, len, tail, color) => {
+      const h = document.createElement('i');
+      h.className = 'sg-hand ' + cls;
+      h.style.cssText = `width:${w}px;height:${len + tail}px;left:${R - w / 2}px;top:${R - len}px;background:${color};transform-origin:50% ${len}px`;
+      return h;
+    };
+    wrap.append(ring, face,
+      hand('minute', 4, rFace * 0.78, rFace * 0.08, 'rgba(30,29,38,.6)'),
+      hand('second', 1.4, rFace * 0.95, rFace * 0.15, 'rgba(154,54,38,.65)'));
+    return wrap;
   }
 
   // irregular ink blot with a few droplets
@@ -323,45 +362,80 @@
     const world = document.createElement('div');
     world.className = 'sg-world';
     world.setAttribute('aria-hidden', 'true');
-    const anchor = cls => { const a = document.createElement('div'); a.className = 'sg-anchor ' + cls; world.appendChild(a); return a; };
     // three depths: near gears are darkest and sit on top, far ones are pale,
     // which reads as some gears being closer to the screen than others
     const DEPTH = { near: 'rgba(12,11,18,.66)', mid: 'rgba(22,21,30,.38)', far: 'rgba(56,54,74,.2)' };
-    const put = (parent, m) => g => parent.appendChild(svgGear(g, m, { fill: DEPTH[g.depth], cls: g.depth }));
+    // where each group hangs on the screen (as fractions of the viewport)
+    const ANCHOR = { tr: [1, 0], bl: [0, 1], br: [1, 1], ml: [0, 0.55], mc: [0.58, 0.62] };
+    const gears = [];
+    const put = (at, m) => g => gears.push({ ...g, m, at });
 
     // top right: a big gear mostly off-screen driving two smaller ones
     const m1 = 25;
     train(m1, { teeth: 36, x: -170, y: -110, a: 0, w: 0.028, spokes: 8, depth: 'mid' }, [
       { teeth: 16, angle: 148, spokes: 5, depth: 'near' },
       { teeth: 22, angle: 92, spokes: 6, depth: 'far' },
-    ]).forEach(put(anchor('tr'), m1));
+    ]).forEach(put('tr', m1));
 
     // bottom left
     const m2 = 22;
     train(m2, { teeth: 30, x: 90, y: 110, a: 0.2, w: -0.034, spokes: 6, depth: 'near' }, [
       { teeth: 12, angle: -52, spokes: 4, depth: 'mid' },
       { teeth: 18, angle: -10, spokes: 5, depth: 'far' },
-    ]).forEach(put(anchor('bl'), m2));
+    ]).forEach(put('bl', m2));
 
     // bottom right: a big gear rising from the corner with two smaller ones
     const m3 = 23;
     train(m3, { teeth: 32, x: -60, y: 40, a: 0.5, w: 0.03, spokes: 7, depth: 'far' }, [
       { teeth: 14, angle: -125, spokes: 5, depth: 'near' },
       { teeth: 20, angle: -60, spokes: 6, depth: 'mid' },
-    ]).forEach(put(anchor('br'), m3));
+    ]).forEach(put('br', m3));
 
     // middle: a pair half hidden behind the left edge and one drifting in the centre
     const m4 = 20;
     train(m4, { teeth: 24, x: -70, y: 0, a: 0.1, w: -0.045, spokes: 6, depth: 'mid' }, [
       { teeth: 16, angle: 20, spokes: 5, depth: 'far' },
-    ]).forEach(put(anchor('ml'), m4));
+    ]).forEach(put('ml', m4));
     train(m4, { teeth: 28, x: 0, y: 0, a: 0.7, w: 0.022, spokes: 7, depth: 'far' }, [
       { teeth: 12, angle: 200, spokes: 4, depth: 'near' },
-    ]).forEach(put(anchor('mc'), m4));
+    ]).forEach(put('mc', m4));
+    const order = { far: 0, mid: 1, near: 2 };
+    gears.sort((a, b) => order[a.depth] - order[b.depth]);
+
+    /* Each gear is rasterised once, with its worn texture baked in, into a plain
+       image that rotates as its own layer. Rotating many masked SVGs made the
+       page stutter on ordinary machines; rotating ready-made bitmaps is cheap. */
+    const mask = grungeTile('mask');
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    const anchors = {};
+    gears.forEach(g => {
+      const R = Math.ceil(pitch(g.teeth, g.m) + g.m);
+      const px = Math.ceil(R * 2 * dpr);
+      const c = document.createElement('canvas');
+      c.width = c.height = px;
+      const x = c.getContext('2d');
+      x.setTransform(dpr, 0, 0, dpr, px / 2, px / 2);
+      x.fillStyle = DEPTH[g.depth];
+      x.fill(new Path2D(gearD({ teeth: g.teeth, m: g.m, style: g.style, spokes: g.spokes, slots: g.slots })), 'evenodd');
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.globalCompositeOperation = 'destination-in';
+      x.drawImage(mask, 0, 0, px, px);
+      const img = new Image();
+      img.className = 'sg-gear ' + g.depth;
+      img.alt = '';
+      img.decoding = 'async';
+      img.width = img.height = R * 2;
+      const deg = (g.a * 180) / Math.PI;
+      img.style.cssText = `left:${(g.x - R).toFixed(1)}px;top:${(g.y - R).toFixed(1)}px;--a0:${deg.toFixed(2)}deg;--turn:${g.w < 0 ? -360 : 360}deg;--dur:${(TAU / Math.abs(g.w)).toFixed(1)}s`;
+      c.toBlob(b => { if (b) img.src = URL.createObjectURL(b); });
+      if (!anchors[g.at]) { const a = document.createElement('div'); a.className = 'sg-anchor ' + g.at; world.appendChild(a); anchors[g.at] = a; }
+      anchors[g.at].appendChild(img);
+    });
 
     // the grey ring gear with the clock
     const clock = clockGear(400);
-    clock.style.cssText = 'left:6%;top:16%';
+    clock.style.left = '6%';
+    clock.style.top = '16%';
     world.appendChild(clock);
 
     // debris drifting upwards

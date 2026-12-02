@@ -27,7 +27,7 @@
      ======================================================= */
   let lenis = null;
   if (!reduce && window.Lenis) {
-    lenis = new window.Lenis({ lerp: 0.1, wheelMultiplier: 1, smoothWheel: true });
+    lenis = new window.Lenis({ lerp: 0.085, wheelMultiplier: 1, smoothWheel: true });
     window.lenis = lenis;
     if (hasST) {
       lenis.on('scroll', ST.update);
@@ -175,17 +175,34 @@
       if (accent && accent2) COLORS = [accent, accent, accent2, accent2];
     };
 
+    // every glyph is drawn once per colour into an atlas; cells are then copied from it,
+    // which is far cheaper than rendering text for each cell on every tick
+    let atlas = null, atlasColors = [], fade = [];
+    function buildAtlas() {
+      atlasColors = [base, ...new Set(COLORS)];
+      atlas = document.createElement('canvas');
+      atlas.width = Math.ceil(CHARS.length * CW * dpr);
+      atlas.height = Math.ceil(atlasColors.length * CH * dpr);
+      const a = atlas.getContext('2d');
+      a.setTransform(dpr, 0, 0, dpr, 0, 0);
+      a.font = '500 13px "JetBrains Mono", ui-monospace, monospace';
+      atlasColors.forEach((col, r) => {
+        a.fillStyle = col;
+        [...CHARS].forEach((ch, k) => a.fillText(ch, k * CW + 1, r * CH + 14));
+      });
+    }
     function drawCell(i) {
       const c = cells[i];
       const x = (i % cols) * CW, y = Math.floor(i / cols) * CH;
       ctx.clearRect(x, y, CW, CH);
-      ctx.globalAlpha = c.life > 0 ? 0.06 + 0.4 * c.life : 0.06;
-      ctx.fillStyle = c.life > 0 ? c.color : base;
-      ctx.fillText(c.ch, x + 1, y + 14);
+      ctx.globalAlpha = (c.life > 0 ? 0.06 + 0.4 * c.life : 0.06) * fade[Math.floor(i / cols)];
+      const row = Math.max(0, atlasColors.indexOf(c.life > 0 ? c.color : base));
+      const col = CHARS.indexOf(c.ch);
+      ctx.drawImage(atlas, col * CW * dpr, row * CH * dpr, CW * dpr, CH * dpr, x, y, CW, CH);
     }
 
     function resize() {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = Math.min(1.5, window.devicePixelRatio || 1);
       w = canvas.clientWidth;
       h = canvas.clientHeight;
       if (!w || !h) return;
@@ -196,8 +213,14 @@
       cols = Math.ceil(w / CW);
       rows = Math.ceil(h / CH);
       cells = Array.from({ length: cols * rows }, () => ({ ch: pick(CHARS), life: 0, color: base }));
+      // vertical fade: in over the top 16%, solid to 62%, out by the bottom
+      fade = Array.from({ length: rows }, (_, r) => {
+        const y = (r + 0.5) / rows;
+        return y < 0.16 ? y / 0.16 : y > 0.62 ? Math.max(0, (1 - y) / 0.38) : 1;
+      });
       active = [];
       readBase();
+      buildAtlas();
       for (let i = 0; i < cells.length; i++) drawCell(i);
     }
 
@@ -239,7 +262,7 @@
     let rt;
     addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 150); });
     new IntersectionObserver(([e]) => { running = e.isIntersecting; }).observe(canvas);
-    new MutationObserver(() => { readBase(); cells.forEach((_, i) => drawCell(i)); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    new MutationObserver(() => { readBase(); buildAtlas(); cells.forEach((_, i) => drawCell(i)); }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     if (document.fonts) document.fonts.ready.then(resize);
     requestAnimationFrame(frame);
   }

@@ -195,6 +195,7 @@
     const strengths = [0.8, 1.5, 0.7, 1.1, 0.35];
     let red;
     let cyan;
+    let base;   // the photo pre-scaled to the canvas once; slices are copied from it
     let strips = [];
     let running = false;
     let onScreen = true;
@@ -225,9 +226,14 @@
     const baseColor = () => MONO_BG[document.documentElement.dataset.theme] || BG;
     // draw part of the photo (canvas coordinates) at a sideways offset
     function shifted(top, bandHeight, dx) {
-      const sy = (top / height) * image.naturalHeight;
-      const sh = (bandHeight / height) * image.naturalHeight;
-      context.drawImage(image, 0, sy, image.naturalWidth, sh, dx, top, width, bandHeight);
+      context.drawImage(base, 0, top, width, bandHeight, dx, top, width, bandHeight);
+    }
+    function makeBase() {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      c.getContext('2d').drawImage(image, 0, 0, width, height);
+      return c;
     }
 
     // One horizontal strip of the photo, shifted sideways with its colour channels pulled apart
@@ -238,7 +244,8 @@
       context.rect(left, top, bandWidth, bandHeight);
       context.clip();
       // cover the original strip, only where the photo itself is opaque
-      context.drawImage(image, 0, 0, width, height);
+      // (copy just this strip from the pre-scaled photo, not the whole image)
+      context.drawImage(base, left, top, bandWidth, bandHeight, left, top, bandWidth, bandHeight);
       context.globalCompositeOperation = 'source-atop';
       context.fillStyle = baseColor();
       context.fillRect(left, top, bandWidth, bandHeight);
@@ -351,6 +358,7 @@
 
     function startLoop() {
       if (running || !onScreen || document.hidden || !ready()) return;
+      base ??= makeBase();
       red ??= channelMask('#ff0000');
       cyan ??= channelMask('#00ffff');
       if (!strips.length) strips = Array.from({ length: STRIPS }, newStrip);
@@ -371,8 +379,10 @@
     image.addEventListener('load', () => {
       red = null;
       cyan = null;
+      base = null;
       context.clearRect(0, 0, width, height);
       if (running) {
+        base = makeBase();
         red = channelMask('#ff0000');
         cyan = channelMask('#00ffff');
       } else {
