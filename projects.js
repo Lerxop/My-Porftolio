@@ -1,6 +1,29 @@
 /* Project content shared by the work board, case studies, and terminal. */
 window.PROJECTS = [
   {
+    id: 'thirty-challenge',
+    icon: "<path d='M2 4h4v4h3M2 12h4V8M2 14h4v4h3M2 22h4v-4M9 8h2v5h2M9 18h2v-5'/><path d='M15 8h6v3a3 3 0 0 1-6 0z'/><path d='M18 14v3M16 19h4'/>",   // line icon, 24×24, drawn with currentColor
+    title: 'Thirty Challenge',
+    category: 'Desktop & web app',
+    year: '2026',
+    summary: 'An Arabic tournament controller for live quiz nights, with a 16-team knockout bracket, scoring inside the bracket, and a separate audience display.',
+    cover: { file: 'thirty-audience.webp', alt: 'Thirty Challenge’s Arabic audience display showing a live match score between two teams' },
+    tools: ['React', 'TypeScript', 'Electron', 'SQLite'],
+    challenge: 'Give a quiz host one place to set the draw, record scores, and run a separate audience display, all working offline.',
+    process: [
+      { title: 'The knockout bracket', text: 'Sixteen teams play through the round of 16, quarterfinals, semifinals, and final. The host opens any ready match straight from the bracket, and approving a result moves the winner into the next slot.' },
+      { title: 'Scoring inside the bracket', text: 'Clicking a match card opens its editor on the same page: +1, +2, or −1 for quick changes, an exact total with a recorded reason for corrections, team renames, and a final confirmation.' },
+      { title: 'Audience display', text: 'A separate window shows the teams and the live score at a size made for viewing across a room. A score change in the host editor appears there straight away.' },
+    ],
+    gallery: [
+      { file: 'thirty-bracket.webp', alt: 'The Arabic knockout bracket from the round of 16 to the final', caption: 'Knockout bracket' },
+      { file: 'thirty-editor.webp', alt: 'The match editor with +1, +2 and −1 score buttons for both teams', caption: 'Match editor' },
+      { file: 'thirty-teams.webp', alt: 'The tournament setup screen with sixteen Arabic team names', caption: 'Team setup' },
+      { file: 'thirty-champion.webp', alt: 'The champion display after a completed test tournament', caption: 'Champion display' },
+    ],
+    outcome: 'An offline Electron app for Windows and a browser version, both built on a shared React and TypeScript tournament engine. Progress saves locally with SQLite backups, and testing covered all 15 matches through the final, plus an offline run of live score sync and backup restore.',
+  },
+  {
     id: 'nobi',
     icon: "<path d='M5 15a7 7 0 1 1 14 0v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z'/><circle cx='9.5' cy='13.5' r='1.1'/><circle cx='14.5' cy='13.5' r='1.1'/><path d='M12 4.6V2.4M17.6 6.2l1.5-1.5M6.4 6.2 4.9 4.7'/>",   // line icon, 24×24, drawn with currentColor
     title: 'Nobi',
@@ -148,22 +171,43 @@ window.PROJECTS = [
         out += `<path class="trace${on}" data-for="${i}" d="${d}" pathLength="1"/>`;
         out += `<path class="pulse${on}" data-for="${i}" d="${d}" pathLength="100" style="animation-duration:${(2.6 + ((i * 7 + k * 3) % 5) * 0.45).toFixed(2)}s;animation-delay:-${((i * 1.3 + k * 0.7) % 3).toFixed(2)}s"/>`;
       };
+      // Real-board routing: every trace leaves from a pin on its chip and lands on a
+      // pin of the core (pin pitch matches the CSS pin strips), pins are handed out
+      // top to bottom so traces never cross, and corners are 45° chamfers.
+      const CORE_PITCH = 11, CORE_TOP = 16, CHIP_PITCH = 12, CHIP_TOP = 18, PIN = 4;
+      const corePins = [];
+      for (let y = C.t + CORE_TOP + PIN / 2; y <= C.b - CORE_TOP - PIN / 2 + 0.5; y += CORE_PITCH) corePins.push(y);
+      const chipPin = (r, target) => {
+        const k = Math.round((target - r.t - CHIP_TOP - PIN / 2) / CHIP_PITCH);
+        const max = Math.floor((r.b - r.t - 2 * CHIP_TOP - PIN) / CHIP_PITCH);
+        return r.t + CHIP_TOP + PIN / 2 + Math.max(0, Math.min(max, k)) * CHIP_PITCH;
+      };
       for (const side of ['left', 'right']) {
-        const list = sides[side];
+        const list = sides[side].slice().sort((a, b) => R[a].cy - R[b].cy);
         const dir = side === 'left' ? 1 : -1;
+        const total = list.length * 2;
+        // spread this side's traces evenly over the core's pins, in order
+        const pinFor = j => corePins[Math.min(corePins.length - 1, Math.round(((j + 0.5) / total) * corePins.length - 0.5))];
         list.forEach((i, n) => {
           const r = R[i];
           [-1, 1].forEach((lane, k) => {
             const sx = side === 'left' ? r.r + 8 : r.l - 8;
-            const sy = r.cy + lane * 16;
-            const py = C.t + ((n + 0.5) / list.length) * (C.b - C.t) + lane * 9;
-            const ex = side === 'left' ? C.l - 6 : C.r + 6;
+            const sy = chipPin(r, r.cy + lane * 18);
+            const py = pinFor(n * 2 + k);
+            const ex = side === 'left' ? C.l - 8 : C.r + 8;
             const dy = py - sy;
-            let x1 = ex - dir * (26 + Math.abs(dy) + (lane > 0 ? 10 : 0));
-            if (dir * (x1 - sx) < 8) x1 = sx + dir * 8;
-            const x2 = x1 + dir * Math.abs(dy);
-            add(`M${sx.toFixed(1)} ${sy.toFixed(1)}H${x1.toFixed(1)}L${x2.toFixed(1)} ${py.toFixed(1)}H${ex.toFixed(1)}`, i, k);
-            vias.push([x1, sy, i], [x2, py, i]);
+            // going down, the upper trace turns nearer the core; going up, the lower one does
+            const gap = Math.abs(ex - sx);
+            const towardCore = dy > 0 ? (lane < 0 ? 1 : -1) : (lane < 0 ? -1 : 1);
+            const xm = sx + dir * (gap * 0.5 + towardCore * Math.min(9, gap * 0.1));
+            if (Math.abs(dy) < 2) {
+              add(`M${sx.toFixed(1)} ${sy.toFixed(1)}H${ex.toFixed(1)}`, i, k);
+            } else {
+              const sgn = Math.sign(dy);
+              const c = Math.min(12, Math.abs(dy) / 2, Math.abs(xm - sx) - 2, Math.abs(ex - xm) - 2);
+              add(`M${sx.toFixed(1)} ${sy.toFixed(1)}H${(xm - dir * c).toFixed(1)}L${xm.toFixed(1)} ${(sy + sgn * c).toFixed(1)}V${(py - sgn * c).toFixed(1)}L${(xm + dir * c).toFixed(1)} ${py.toFixed(1)}H${ex.toFixed(1)}`, i, k);
+              if (Math.abs(dy) > 40) vias.push([xm, (sy + py) / 2, i]);
+            }
           });
         });
       }
