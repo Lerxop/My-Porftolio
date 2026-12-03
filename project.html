@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Case study — Malik AlDahleh</title>
   <meta name="description" content="A selected project from Malik AlDahleh’s portfolio.">
-  <meta name="theme-color" content="#08090c">
+  <meta name="theme-color" content="#f1ede4">
   <!-- icons and the card shown when the link is shared -->
   <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/icons/icon-32.png" sizes="32x32" type="image/png">
@@ -24,29 +24,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600&family=Familjen+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="vendor/lenis.css?v=20261203a">
-  <link rel="stylesheet" href="styles.css?v=20261203a">
+  <link rel="stylesheet" href="vendor/lenis.css?v=20261203b">
+  <link rel="stylesheet" href="styles.css?v=20261203b">
   <script>
     (function () {
-      // The chosen mode is remembered per visitor (Dark by default)
+      // A mode the visitor picks is remembered; otherwise Steins;Gate (the default)
       var t = null;
-      try { t = localStorage.getItem('mode'); } catch (e) {}
-      // Modes: Dark (default), NieR and Steins;Gate. Light is hidden for now; see THEMES in ui.js
-      document.documentElement.dataset.theme = t === 'nier' || t === 'steins' ? t : 'dark';
+      try { t = localStorage.getItem('site-mode'); } catch (e) {}
+      // Modes: Steins;Gate (default), NieR and Dark. Light is hidden for now; see THEMES in ui.js
+      document.documentElement.dataset.theme = t === 'nier' || t === 'dark' ? t : 'steins';
       // Hides the layout until the bots build it. Remove this line to show the page without the build animation.
       document.documentElement.classList.add('js-build');
     })();
   </script>
-  <script src="sound.js?v=20261203a" defer></script>
-  <script src="projects.js?v=20261203a" defer></script>
-  <script src="vendor/gsap.min.js?v=20261203a" defer></script>
-  <script src="vendor/ScrollTrigger.min.js?v=20261203a" defer></script>
-  <script src="vendor/lenis.min.js?v=20261203a" defer></script>
-  <script src="script.js?v=20261203a" defer></script>
-  <script src="fx.js?v=20261203a" defer></script>
-  <script src="motion.js?v=20261203a" defer></script>
-  <script src="ui.js?v=20261203a" defer></script>
-  <script src="steins.js?v=20261203a" defer></script>
+  <script src="sound.js?v=20261203b" defer></script>
+  <script src="projects.js?v=20261203b" defer></script>
+  <script src="vendor/gsap.min.js?v=20261203b" defer></script>
+  <script src="vendor/ScrollTrigger.min.js?v=20261203b" defer></script>
+  <script src="vendor/lenis.min.js?v=20261203b" defer></script>
+  <script src="script.js?v=20261203b" defer></script>
+  <script src="fx.js?v=20261203b" defer></script>
+  <script src="motion.js?v=20261203b" defer></script>
+  <script src="ui.js?v=20261203b" defer></script>
+  <script src="steins.js?v=20261203b" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#case-study">Skip to content</a>

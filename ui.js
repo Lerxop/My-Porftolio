@@ -161,10 +161,10 @@ const GOATCOUNTER_CODE = '';
   // Modes listed in the menu under the theme button, in this order. Light is
   // hidden for now; to bring it back add it here and update the mode line in
   // the <head> script of index.html and project.html.
-  const THEMES = ['dark', 'nier', 'steins'];
+  const THEMES = ['steins', 'nier', 'dark'];   // the first one is the default
   const HIDDEN_THEMES = ['light'];
   const THEME_NAMES = { dark: 'Dark', light: 'Light', nier: 'NieR', steins: 'Steins;Gate' };
-  const THEME_NOTES = { dark: 'Deep navy, the default', light: 'Bright and plain', nier: 'Parchment menus, sepia portrait', steins: 'Gears, ink and an opening' };
+  const THEME_NOTES = { dark: 'Graphite and glitches', light: 'Bright and plain', nier: 'Parchment menus, sepia portrait', steins: 'Gears, ink and an opening (default)' };
   const THEME_COLOR = { dark: '#08090c', light: '#f7f8fc', nier: '#d1ccb4', steins: '#f1ede4' };
   const themeBtns = [...document.querySelectorAll('[data-action="theme"]')];
   const portraitImg = document.querySelector('.hero-media img[data-src-nier]');
@@ -215,7 +215,7 @@ const GOATCOUNTER_CODE = '';
       const item = e.target.closest('.theme-item');
       if (!item) return;
       close(e.detail === 0);
-      setTheme(item.dataset.mode);
+      setTheme(item.dataset.mode, true);
       sfx('click');
     });
     menu.addEventListener('keydown', e => {
@@ -233,11 +233,12 @@ const GOATCOUNTER_CODE = '';
     return menu;
   });
 
-  function setTheme(theme) {
+  // save = true only when the visitor picks a mode, so a page load never stores the default
+  function setTheme(theme, save = false) {
     const t = THEMES.includes(theme) ? theme : THEMES[0];
     const changed = root.dataset.theme !== t;
     root.dataset.theme = t;
-    try { localStorage.setItem('mode', t); } catch (e) { /* ignore */ }
+    if (save) { try { localStorage.setItem('site-mode', t); } catch (e) { /* ignore */ } }
     if (themeMeta) themeMeta.content = THEME_COLOR[t];
     // each theme has its own version of the portrait
     if (portraitImg) {
@@ -467,7 +468,7 @@ const GOATCOUNTER_CODE = '';
         get about() { return `theme ${THEMES.join(' | ')}`; },
         run(arg) {
           if (HIDDEN_THEMES.includes(arg)) return text(`the ${arg} theme is switched off for now`, 'err');
-          const t = setTheme(THEMES.includes(arg) ? arg : nextTheme());
+          const t = setTheme(THEMES.includes(arg) ? arg : nextTheme(), true);
           text(`theme: ${THEME_NAMES[t]} · its music plays while sound is on`, 'ok');
         },
       },
