@@ -11,7 +11,7 @@ For hosted use, run one instance of `server.cjs` with `HOST` and `PORT` configur
 - `project.html` displays the selected project. Its address uses a project ID, such as `project.html?p=nobi`.
 - `assets/portrait/` contains the homepage portraits: the Dark mode portrait (`malik-dark-portrait.webp`, 1280×1920: AI-upscaled, graded graphite with deeper shadows, local contrast and shading for depth, plus a thin cyan and infrared rim light; the original glitch portrait PNG is kept but unused), the sepia portrait for the NieR-style theme, and the illustrated watercolour portrait for the Steins;Gate-style theme. Their animated glitches respect the system’s reduced-motion preference.
 - `assets/projects/` contains the project screenshots used on the case-study pages, and the credited NASA archival photograph for Space Echoes.
-- `assets/certificates/` contains the two digitally enhanced certificate images, plus the original IEEE Volunteering Certificate PDF and its preview. The cards show small WebP copies (`*-800.webp`); "View full size" opens the original.
+- `assets/certificates/` contains the Hands-On API Workshop attendance certificate, the two digitally enhanced certificate images, plus the original IEEE Volunteering Certificate PDF and its preview. The cards show small WebP copies (`*-800.webp`); "View full size" opens the original.
 - `styles.css` controls the layout and appearance.
 
 The navigation includes a theme switch, an optional sound toggle, and an interactive terminal. Press `~` to open the terminal and type `help` to see its commands. The build animation offers a Skip button and follows the system’s reduced-motion preference.

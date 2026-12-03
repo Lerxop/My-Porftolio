@@ -700,7 +700,8 @@ button.nav-cta { border: 0; cursor: pointer; }
 :root[data-theme="steins"] .chip { border-radius: 4px; }
 
 .certificate-note { margin-top: 12px; color: var(--muted); }
-.certificate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.certificate-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 1180px) { .certificate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .certificate { display: flex; flex-direction: column; padding: 12px; transition: border-color .2s ease; }
 .certificate:hover { border-color: var(--accent); }
 .certificate img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 12px; background: var(--bg); }
